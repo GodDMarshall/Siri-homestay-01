@@ -186,6 +186,12 @@
   margin-top: 0.75rem;
 }
 
+/* A button inside a notice keeps the look of a button: the notice underlines its text links. */
+.summaryActions a {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
 /* --- The room the visitor came from ------------------------------------------ */
 
 .room {

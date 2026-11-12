@@ -24,18 +24,25 @@ export interface GalleryLightboxProps {
 /** A sideways drag at least this long, in CSS pixels, turns to the next photograph. */
 const SWIPE_DISTANCE = 48;
 
+/** Marks the history entry the viewer adds while it is open. */
+const HISTORY_KEY = 'shLightbox';
+
 /**
  * Opens the photograph behind a thumbnail in a modal viewer. The thumbnails are
  * ordinary links to the largest JPEG, so without scripting they still lead to the
  * photograph. With scripting, the browser's <dialog> keeps focus inside, Escape
  * closes it, the arrow keys and the two buttons turn the pages, and focus goes back
- * to the thumbnail that was opened.
+ * to the thumbnail that was opened. Opening adds one entry to the browser's history,
+ * so the Back button (or a phone's back gesture) closes the viewer instead of leaving
+ * the gallery.
  */
 export function GalleryLightbox({ slides, children }: GalleryLightboxProps) {
   const [index, setIndex] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
+  /** True while the history entry added on opening is the current one. */
+  const ownsHistoryEntry = useRef(false);
   const titleId = useId();
   const statusId = useId();
 
@@ -51,6 +58,16 @@ export function GalleryLightbox({ slides, children }: GalleryLightboxProps) {
       dialog.close();
     }
   }, [index]);
+
+  useEffect(() => {
+    // Back or forward while the viewer is open: the entry is gone, so only close.
+    function handlePopState() {
+      ownsHistoryEntry.current = false;
+      dialogRef.current?.close();
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   function step(by: number) {
     setIndex((current) => (current === null ? current : wrapIndex(current, by, count)));
@@ -69,6 +86,9 @@ export function GalleryLightbox({ slides, children }: GalleryLightboxProps) {
     event.preventDefault();
     openerRef.current = link;
     setIndex(position);
+    // The same address again, with a marker: going back from it closes the viewer.
+    window.history.pushState({ ...window.history.state, [HISTORY_KEY]: true }, '');
+    ownsHistoryEntry.current = true;
   }
 
   function handleClose() {
@@ -78,6 +98,11 @@ export function GalleryLightbox({ slides, children }: GalleryLightboxProps) {
     // Browsers restore focus themselves; this covers the ones that do not.
     if (opener?.isConnected && document.activeElement !== opener) {
       opener.focus();
+    }
+    // Closed from inside (Escape, the button, a click beside the photograph): drop the entry.
+    if (ownsHistoryEntry.current) {
+      ownsHistoryEntry.current = false;
+      window.history.back();
     }
   }
 
@@ -143,7 +168,7 @@ export function GalleryLightbox({ slides, children }: GalleryLightboxProps) {
         ref={dialogRef}
         className={`${styles.lightbox} surface-night`}
         aria-labelledby={titleId}
-        aria-describedby={statusId}
+        aria-describedby={slide ? statusId : undefined}
         onClose={handleClose}
         onKeyDown={handleKeyDown}
         onTouchStart={handleTouchStart}

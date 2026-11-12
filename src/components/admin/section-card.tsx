@@ -50,7 +50,9 @@ export function SectionCard({
         </div>
         {action ? <div className="flex flex-none items-center">{action}</div> : null}
       </div>
-      <div className={padding === 'flush' ? undefined : 'px-5 pb-5 sm:px-6 sm:pb-6'}>{children}</div>
+      <div className={padding === 'flush' ? undefined : 'px-5 pb-5 sm:px-6 sm:pb-6'}>
+        {children}
+      </div>
     </section>
   );
 }

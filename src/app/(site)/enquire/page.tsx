@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { BeforeYouBook } from '@/components/booking/before-you-book';
 import styles from '@/components/booking/booking.module.css';
+import { PhoneLinks } from '@/components/booking/contact-links';
 import { EnquiryForm } from '@/components/booking/enquiry-form';
 import { NextSteps, STEPS_BEFORE_SENDING } from '@/components/booking/next-steps';
 import { RoomNote } from '@/components/booking/room-note';
@@ -10,7 +11,7 @@ import { PageHero } from '@/components/site/page-hero';
 import { Card, Heading, Notice, Section } from '@/components/ui';
 import { getEstateFact } from '@/content/facts';
 import { beforeYouBookIntro, enquiryConsentText } from '@/content/policies';
-import { getRoomJourney, villasOverview } from '@/content/rooms';
+import { getRoomJourney } from '@/content/rooms';
 import { site } from '@/content/site';
 import { todayInTimeZone } from '@/lib/dates';
 import { sendEnquiry } from '@/lib/enquiry/actions';
@@ -68,12 +69,7 @@ export default async function EnquirePage({ searchParams }: PageProps<'/enquire'
         breadcrumbs={CRUMBS}
         eyebrow={site.enquire.label}
         title="Enquire about a stay"
-        lead={
-          <>
-            {villasOverview.enquiryNote} This is an enquiry, not a booking: we confirm availability
-            and the tariff when we reply.
-          </>
-        }
+        lead="This is an enquiry, not a booking. Tell us your dates and the size of your group, and we confirm availability and the tariff when we reply."
       />
 
       <Section spacing="none" className="pb-section">
@@ -83,9 +79,11 @@ export default async function EnquirePage({ searchParams }: PageProps<'/enquire'
               <Heading level={2} size="md">
                 Your enquiry
               </Heading>
-              <p className="text-sm text-ink-muted">
-                Every field is needed unless it is marked optional.
-              </p>
+              {formToken ? (
+                <p className="text-sm text-ink-muted">
+                  Every field is needed unless it is marked optional.
+                </p>
+              ) : null}
             </div>
             {formToken ? (
               <EnquiryForm
@@ -101,22 +99,25 @@ export default async function EnquirePage({ searchParams }: PageProps<'/enquire'
             ) : (
               <Notice tone="warning" title="The enquiry form is not available at the moment">
                 <p>
-                  Please call us or write to us with your dates and the size of your group. The
-                  numbers and the email address are on this page.
+                  Please call us, or write to us, with your dates and the size of your group. We
+                  confirm availability and the tariff when we reply.
                 </p>
+                <PhoneLinks />
               </Notice>
             )}
           </Card>
 
-          <aside className={styles.aside} aria-label="About enquiring">
-            <section aria-labelledby="enquire-next">
-              <Heading level={2} size="sm" id="enquire-next" className={styles.asideHeading}>
-                What happens next
-              </Heading>
-              <NextSteps steps={STEPS_BEFORE_SENDING} />
-            </section>
-            <section aria-labelledby="enquire-talk">
-              <Heading level={2} size="sm" id="enquire-talk" className={styles.asideHeading}>
+          <div className={styles.aside}>
+            {formToken ? (
+              <section>
+                <Heading level={2} size="sm" className={styles.asideHeading}>
+                  What happens next
+                </Heading>
+                <NextSteps steps={STEPS_BEFORE_SENDING} />
+              </section>
+            ) : null}
+            <section>
+              <Heading level={2} size="sm" className={styles.asideHeading}>
                 Prefer to talk?
               </Heading>
               <p className={styles.asideText}>
@@ -124,7 +125,7 @@ export default async function EnquirePage({ searchParams }: PageProps<'/enquire'
               </p>
               <ContactBlock />
             </section>
-          </aside>
+          </div>
         </div>
       </Section>
 

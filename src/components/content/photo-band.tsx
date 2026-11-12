@@ -25,7 +25,10 @@ export function PhotoBand({ id, caption, priority, className }: PhotoBandProps) 
     throw new Error(`PhotoBand: "${id}" is a phone photograph and may not be shown full width.`);
   }
   return (
-    <figure className={clsx('mx-auto w-full', className)} style={{ maxWidth: displayLimitPx(item) }}>
+    <figure
+      className={clsx('mx-auto w-full', className)}
+      style={{ maxWidth: displayLimitPx(item) }}
+    >
       <Photo
         id={id}
         sizes={fullWidthSizes(item)}

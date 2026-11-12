@@ -54,7 +54,8 @@ interface HintAnswer {
 /**
  * Asks the server how many villas are free for the stay. The owner decides
  * whether that is shown at all: while the switch is off the server says so, and
- * this hook stops asking for the rest of the visit to the page.
+ * this hook stops asking for the rest of the visit to the page. It also stops
+ * when the server cannot answer: the hint is an extra, never worth a second try.
  */
 function useAvailabilityHint(stay: Stay, today: CalendarDate): number | null {
   const [answer, setAnswer] = useState<HintAnswer | null>(null);
@@ -72,6 +73,10 @@ function useAvailabilityHint(stay: Stay, today: CalendarDate): number | null {
           signal: controller.signal,
           headers: { Accept: 'application/json' },
         });
+        if (response.status === 429 || response.status >= 500) {
+          // Asked too often, or the calendar cannot be read: leave it for this visit.
+          switchedOff.current = true;
+        }
         if (!response.ok) return;
         const body: unknown = await response.json();
         if (typeof body !== 'object' || body === null) return;

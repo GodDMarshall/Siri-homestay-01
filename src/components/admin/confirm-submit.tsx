@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { Button, type ButtonSize, type ButtonVariant } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/notice';
@@ -26,6 +26,11 @@ export interface ConfirmSubmitProps {
   cancelLabel?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /**
+   * Render the button without the design system's button skin, styled by
+   * `className` alone. For places with a look of their own, such as the frame.
+   */
+  plain?: boolean;
   className?: string;
 }
 
@@ -47,6 +52,7 @@ export function ConfirmSubmit({
   cancelLabel = 'No, go back',
   variant = 'secondary',
   size,
+  plain = false,
   className,
 }: ConfirmSubmitProps) {
   const { state, pending } = useActionForm();
@@ -62,7 +68,7 @@ export function ConfirmSubmit({
   // The page came back from a press made without JavaScript: ask here, in the page.
   if (state.needsConfirmation && !open) {
     return (
-      <Notice tone="warning" title={title} className={className}>
+      <Notice tone="warning" title={title}>
         <p>{description}</p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <SubmitButton variant="primary" size="sm" name={CONFIRM_FIELD} value="yes">
@@ -80,23 +86,28 @@ export function ConfirmSubmit({
     );
   }
 
+  // Before the page is interactive this is an ordinary submit button, and the action asks for the yes.
+  const trigger = {
+    type: 'submit' as const,
+    className,
+    'aria-haspopup': enhanced ? ('dialog' as const) : undefined,
+    onClick: (event: MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      setOpen(true);
+    },
+  };
+
   return (
     <>
-      <Button
-        // Before the page is interactive this is an ordinary submit button, and the action asks for the yes.
-        type="submit"
-        variant={variant}
-        size={size}
-        className={className}
-        loading={pending}
-        aria-haspopup={enhanced ? 'dialog' : undefined}
-        onClick={(event) => {
-          event.preventDefault();
-          setOpen(true);
-        }}
-      >
-        {children}
-      </Button>
+      {plain ? (
+        <button {...trigger} disabled={pending} aria-busy={pending || undefined}>
+          {children}
+        </button>
+      ) : (
+        <Button {...trigger} variant={variant} size={size} loading={pending}>
+          {children}
+        </Button>
+      )}
       <Dialog
         open={open}
         onClose={() => setOpen(false)}

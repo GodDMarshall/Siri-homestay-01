@@ -89,7 +89,7 @@ export const SKETCH_VARIANTS: Record<SketchVariantName, SketchVariant> = {
     showTowardsWord: false,
     pinRise: 3,
     roadNameScale: 0.94,
-    padding: 2,
+    padding: 3,
   },
 };
 
@@ -484,7 +484,10 @@ export function layoutSketch(sketch: RoadSketch, variant: SketchVariant): Sketch
     const lines = [name];
     const width = textWidth(lines, roadNameSize, CHAR_WIDTH.italic);
     const height = roadNameSize * 1.1;
-    const middle = { x: (stretch.from.x + stretch.to.x) / 2, y: (stretch.from.y + stretch.to.y) / 2 };
+    const middle = {
+      x: (stretch.from.x + stretch.to.x) / 2,
+      y: (stretch.from.y + stretch.to.y) / 2,
+    };
     const vertical =
       Math.abs(stretch.to.y - stretch.from.y) > Math.abs(stretch.to.x - stretch.from.x);
     const clear = half + roadNameSize * 0.32;

@@ -39,12 +39,13 @@
   display: block;
   width: 100%;
   height: auto;
-  margin-inline: auto;
+  margin: 0.5rem auto 0;
 }
 
 /* One drawing at a time: the phone-sized one below 34rem, the other from there up. */
 .wide {
   display: none;
+  max-width: 44rem;
 }
 
 .compact {

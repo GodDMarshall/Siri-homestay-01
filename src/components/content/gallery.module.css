@@ -1,0 +1,307 @@
+/*
+ * The gallery: the filter rows, the grid of thumbnails and the viewer. Colours, type
+ * and timing come from the design tokens in src/app/globals.css.
+ */
+
+/* --- Filters -------------------------------------------------------------- */
+
+.filters {
+  display: grid;
+  /* A track that may shrink: the scrolling rows inside must not widen the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.filterGroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem 1.25rem;
+  align-items: baseline;
+}
+
+.filterLabel {
+  color: var(--color-ink-muted);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+/*
+ * On a phone each group is one row that scrolls sideways inside itself, out to both
+ * edges of the window, so sixteen filters do not push the photographs off the screen.
+ * The links inside take focus, which scrolls them into view.
+ */
+.filterList {
+  /* Positioned, so that the visually hidden counts inside scroll with the row. */
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+  margin-inline: calc(-1 * var(--spacing-gutter));
+  padding: 0.375rem var(--spacing-gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.filterList > li {
+  flex: none;
+}
+
+.filterCount {
+  color: var(--color-ink-subtle);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.filterList a[aria-current] .filterCount {
+  color: inherit;
+  opacity: 0.8;
+}
+
+@media (width >= 48rem) {
+  .filterGroup {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+  }
+
+  .filterList {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/* --- Thumbnails ----------------------------------------------------------- */
+
+/*
+ * Rows of photographs at their own proportions. Each item asks for a width in
+ * proportion to its shape and grows by the same proportion, so every row fills the
+ * line at one height: no cropping and no script.
+ */
+.grid {
+  --row: 11rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.5rem 0.75rem;
+}
+
+/* Soaks up the spare room of the last row, so its photographs keep the size of the others. */
+.grid::after {
+  content: '';
+  flex: 10 1 0;
+}
+
+.item {
+  flex: var(--ratio) 1 calc(var(--ratio) * var(--row));
+  min-width: 0;
+}
+
+@media (width >= 64rem) {
+  .grid {
+    --row: 13rem;
+    gap: 2rem 1rem;
+  }
+}
+
+.thumb {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  cursor: zoom-in;
+}
+
+.thumb img {
+  transition: transform var(--duration-slow) var(--ease-walk);
+}
+
+@media (hover: hover) {
+  .thumb:hover img {
+    transform: scale(1.03);
+  }
+}
+
+.thumbCaption {
+  margin-top: 0.5rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* --- Viewer --------------------------------------------------------------- */
+
+.lightbox {
+  /* Height of the bar above the photograph and of the caption below it. */
+  --bar: 3.75rem;
+  --foot: 5rem;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  /* The page's own canvas colour, so the reserved scrollbar gutter does not show as a stripe. */
+  background-color: var(--color-forest-950);
+}
+
+.lightbox[open] {
+  display: grid;
+  grid-template-rows: var(--bar) minmax(0, 1fr);
+  animation: lightbox-in var(--duration-base) var(--ease-walk);
+}
+
+.lightbox::backdrop {
+  background-color: var(--color-forest-950);
+}
+
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-inline: var(--spacing-gutter) calc(var(--spacing-gutter) - 0.5rem);
+}
+
+.count {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.count > span {
+  color: var(--color-ink-subtle);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.control {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-quick) var(--ease-walk),
+    border-color var(--duration-quick) var(--ease-walk);
+}
+
+.control > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+@media (hover: hover) {
+  .control:hover {
+    background-color: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  }
+}
+
+.previous,
+.next {
+  position: absolute;
+  bottom: 1rem;
+  border-color: var(--color-line-strong);
+  background-color: color-mix(in oklab, var(--color-forest-950) 72%, transparent);
+}
+
+.previous {
+  left: var(--spacing-gutter);
+}
+
+.next {
+  right: var(--spacing-gutter);
+}
+
+.stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--foot);
+  justify-items: center;
+  min-height: 0;
+}
+
+.frame {
+  display: grid;
+  /* One cell exactly the size of the frame, so the photograph is centred in what is visible. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  pointer-events: none;
+}
+
+/* The <source> elements are children of the frame too and would each take a cell. */
+.frame > source {
+  display: none;
+}
+
+.photo {
+  grid-area: 1 / 1;
+  width: auto;
+  height: auto;
+  max-height: calc(100dvh - var(--bar) - var(--foot));
+  border-radius: var(--radius-xs);
+  pointer-events: auto;
+}
+
+/* The caption sits between the two buttons on a phone, and under the photograph from 48rem. */
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 44rem;
+  padding-inline: calc(var(--spacing-gutter) + 3.75rem);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (width >= 48rem) {
+  .lightbox {
+    --foot: 4.5rem;
+  }
+
+  .frame {
+    padding-inline: calc(var(--spacing-gutter) + 4.5rem);
+  }
+
+  .previous,
+  .next {
+    top: calc(var(--bar) + (100dvh - var(--bar) - var(--foot)) / 2);
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+
+  .caption {
+    padding-inline: var(--spacing-gutter);
+  }
+}
+
+@media (forced-colors: active) {
+  .control {
+    border-color: ButtonText;
+  }
+}

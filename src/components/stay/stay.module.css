@@ -1,0 +1,272 @@
+/*
+ * The Stay page (/stay). Colours, type and easing are the design tokens. As on the room pages,
+ * a wide window shows the hero photograph edge to edge with the words in its dark ground, and an
+ * upright one keeps the photograph in a frame with the words under it.
+ */
+
+/* --- Hero ------------------------------------------------------------------------------- */
+
+.hero {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: min(100svh, 62rem);
+  overflow: hidden;
+  background-color: var(--color-forest-950);
+}
+
+.heroFigure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+.heroFrame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The engine's still layout gives a stage its photograph's own shape; this one keeps its frame. */
+.heroFrame .heroDepth.heroDepth.heroDepth {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+/*
+ * This hero is not a scroll scene, so nothing would pause an animated grain once it has scrolled
+ * away: the grain here stays still on every tier.
+ */
+.hero .heroGrain.heroGrain {
+  animation: none;
+}
+
+/* The foot of the photograph is dark earth already; the shade deepens it for the words. */
+.heroGrade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image:
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-forest-975) 94%, transparent) 0%,
+      color-mix(in srgb, var(--color-forest-975) 80%, transparent) 26%,
+      color-mix(in srgb, var(--color-forest-975) 46%, transparent) 46%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 90% 80% at 50% 40%,
+      transparent 55%,
+      color-mix(in srgb, var(--color-forest-975) 40%, transparent) 100%
+    );
+  pointer-events: none;
+}
+
+.heroCaption {
+  position: absolute;
+  right: var(--spacing-gutter);
+  bottom: 1.25rem;
+  z-index: 2;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.heroWords {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: calc(var(--container-wide) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding: calc(var(--spacing-header) + 2rem) var(--spacing-gutter) clamp(3rem, 9vh, 5.5rem);
+  animation: stay-rise 1000ms var(--ease-walk) 200ms both;
+}
+
+.heroCrumbs {
+  margin-bottom: 0.5rem;
+  margin-left: -0.125rem;
+}
+
+.heroHeading {
+  max-width: 18ch;
+  margin-top: 0.875rem;
+  font-size: min(var(--text-5xl), 12vh);
+}
+
+.heroLead {
+  max-width: 34rem;
+  margin-top: 1.125rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+@keyframes stay-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1rem, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .hero {
+    display: block;
+    min-height: 0;
+  }
+
+  .heroFigure {
+    position: relative;
+    inset: auto;
+  }
+
+  .heroFrame {
+    position: relative;
+    inset: auto;
+    height: clamp(15rem, 50svh, 112vw);
+  }
+
+  .heroGrade {
+    background-image: radial-gradient(
+      ellipse 90% 80% at 50% 40%,
+      transparent 55%,
+      color-mix(in srgb, var(--color-forest-975) 40%, transparent) 100%
+    );
+  }
+
+  .heroCaption {
+    position: static;
+    padding: 0.625rem var(--spacing-gutter) 0;
+  }
+
+  .heroWords {
+    padding: 0.75rem var(--spacing-gutter) var(--spacing-section-sm);
+  }
+}
+
+/* --- What the photographs show ---------------------------------------------------------- */
+
+.photographed {
+  display: grid;
+  gap: 3rem clamp(2rem, 1rem + 5vw, 6rem);
+  align-items: start;
+}
+
+.photographedIntro {
+  display: grid;
+  gap: 2rem;
+}
+
+.photographedFigure {
+  max-width: 32rem;
+}
+
+.sectionText {
+  max-width: 36rem;
+  margin-top: 1.25rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  text-wrap: pretty;
+}
+
+.dateNote {
+  max-width: 36rem;
+  margin-top: 1.5rem;
+  padding-left: 1.125rem;
+  border-left: 2px solid var(--color-tile);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+@media (width >= 60rem) {
+  .photographed {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .photographedIntro {
+    position: sticky;
+    top: calc(var(--spacing-header) + 2rem);
+  }
+}
+
+/* --- The three doors -------------------------------------------------------------------- */
+
+.doors {
+  padding-block: var(--spacing-section);
+}
+
+.doorsHead {
+  display: grid;
+  gap: 1.25rem 3rem;
+  align-items: end;
+  margin-bottom: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+}
+
+.doorsIntro {
+  max-width: 34rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  text-wrap: pretty;
+}
+
+@media (width >= 60rem) {
+  .doorsHead {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+
+/* --- Ask us ----------------------------------------------------------------------------- */
+
+.ask {
+  display: grid;
+  gap: 2.5rem clamp(2rem, 1rem + 5vw, 6rem);
+  align-items: start;
+}
+
+.askList {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.askItem {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding-block: 1.125rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.askLabel {
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.askQuestion {
+  margin: 0;
+  color: var(--color-info);
+  font-size: var(--text-base);
+}
+
+@media (width >= 40rem) {
+  .askItem {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: baseline;
+  }
+}
+
+@media (width >= 60rem) {
+  .ask {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}

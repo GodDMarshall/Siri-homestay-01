@@ -53,7 +53,7 @@ export interface ActionFormProps extends Omit<ComponentProps<'form'>, 'action' |
    * changed. The action validates them like any other field and reads the
    * record again: a hidden field is never trusted.
    */
-  hidden?: Readonly<Record<string, string>>;
+  hiddenFields?: Readonly<Record<string, string>>;
   /** Leave the summary out when the form shows its result some other way. */
   summary?: boolean;
   children: ReactNode;
@@ -67,7 +67,7 @@ export interface ActionFormProps extends Omit<ComponentProps<'form'>, 'action' |
  */
 export function ActionForm({
   action,
-  hidden,
+  hiddenFields,
   summary = true,
   className,
   children,
@@ -100,8 +100,8 @@ export function ActionForm({
         aria-busy={pending || undefined}
         className={clsx('flex flex-col gap-5', className)}
       >
-        {hidden
-          ? Object.entries(hidden).map(([name, value]) => (
+        {hiddenFields
+          ? Object.entries(hiddenFields).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))
           : null}
@@ -126,10 +126,14 @@ function FormSummary({ registered }: { registered: readonly string[] }) {
   useEffect(() => {
     if (lastState.current === state) return;
     lastState.current = state;
-    // A success is announced politely and does not move the focus. The live
-    // region is filled here, not by React: it must exist, empty, before the text arrives.
+    // A success is announced politely. The live region is filled here, not by
+    // React: it must exist, empty, before the text arrives.
     if (liveRef.current) liveRef.current.textContent = state.ok ? state.message : '';
-    if (!state.ok && state.message !== '') boxRef.current?.focus();
+    if (state.message === '') return;
+    // After a success the focus stays where it is, unless it has nowhere to be:
+    // the button that was pressed is gone or was switched off while the form was sent.
+    const focusLost = !document.activeElement || document.activeElement === document.body;
+    if (!state.ok || focusLost) boxRef.current?.focus();
   }, [state]);
 
   const fieldLines = listFieldErrors(state);

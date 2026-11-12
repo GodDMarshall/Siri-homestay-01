@@ -12,7 +12,7 @@ import styles from './booking.module.css';
  */
 export function RoomNote({ room }: { room: RoomJourney }) {
   return (
-    <aside className={styles.room} aria-labelledby="enquiry-room-title">
+    <div className={styles.room} role="group" aria-labelledby="enquiry-room-title">
       {isMediaId(room.hero) ? (
         <Photo
           id={room.hero}
@@ -36,6 +36,6 @@ export function RoomNote({ room }: { room: RoomJourney }) {
           <Link href={ENQUIRE_PATH}>Enquire without naming a room</Link>
         </p>
       </div>
-    </aside>
+    </div>
   );
 }

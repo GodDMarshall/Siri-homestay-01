@@ -121,8 +121,8 @@ export function FormSummary({ state, roomTitle }: FormSummaryProps) {
             still in the form below.
           </p>
           <p>
-            You can try again in a few minutes, call us, or send the same details by email: the
-            button opens your email program with them already written.
+            Please try again in a few minutes, or call us. You can also email us the same details:
+            the button opens your email program with them already written.
           </p>
           <PhoneLinks />
           <p className={styles.summaryActions}>

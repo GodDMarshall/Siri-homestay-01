@@ -153,7 +153,7 @@ export function rupeesToMinor(text: string): number | null {
     .trim()
     .replace(/^(?:rs\.?|inr|₹)\s*/i, '')
     .replace(/[,\s]/g, '');
-  const match = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(cleaned);
+  const match = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(cleaned);
   if (!match) return null;
   const rupees = Number(match[1]);
   const paise = Number((match[2] ?? '').padEnd(2, '0'));
@@ -163,26 +163,24 @@ export function rupeesToMinor(text: string): number | null {
 
 function rupees(options: { label: string; maxMinor?: number }) {
   const max = options.maxMinor ?? MAX_AMOUNT_MINOR;
-  return z
-    .string({ error: `Enter ${options.label} in rupees.` })
-    .transform((text, context) => {
-      const minor = rupeesToMinor(text);
-      if (minor === null) {
-        context.addIssue({
-          code: 'custom',
-          message: `Enter ${options.label} in rupees, using digits only, for example 12000.`,
-        });
-        return z.NEVER;
-      }
-      if (minor > max) {
-        context.addIssue({
-          code: 'custom',
-          message: `That amount is too large to record. Check ${options.label}.`,
-        });
-        return z.NEVER;
-      }
-      return minor;
-    });
+  return z.string({ error: `Enter ${options.label} in rupees.` }).transform((text, context) => {
+    const minor = rupeesToMinor(text);
+    if (minor === null) {
+      context.addIssue({
+        code: 'custom',
+        message: `Enter ${options.label} in rupees, using digits only, for example 12000.`,
+      });
+      return z.NEVER;
+    }
+    if (minor > max) {
+      context.addIssue({
+        code: 'custom',
+        message: `That amount is too large to record. Check ${options.label}.`,
+      });
+      return z.NEVER;
+    }
+    return minor;
+  });
 }
 
 /** A required amount in rupees, as whole paise. */

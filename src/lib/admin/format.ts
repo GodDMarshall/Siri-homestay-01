@@ -94,10 +94,14 @@ export function telHref(phone: string | null | undefined): string | null {
   return normalised && normalised.startsWith('+') ? `tel:${normalised}` : null;
 }
 
+/** One plain address: nothing that could add a second recipient, a header or a query to the link. */
+const PLAIN_ADDRESS =
+  /^[^\s@<>,;:"()[\]\\?&#%]+@[^\s@<>,;:"()[\]\\?&#%]+\.[^\s@<>,;:"()[\]\\?&#%]+$/;
+
 /** The address for a `mailto:` link, or null when there is no usable address. */
 export function mailtoHref(email: string | null | undefined): string | null {
   const address = email?.trim();
-  if (!address || /[\s<>,;:"()[\]\\]/.test(address) || !address.includes('@')) return null;
+  if (!address || !PLAIN_ADDRESS.test(address)) return null;
   return `mailto:${address}`;
 }
 

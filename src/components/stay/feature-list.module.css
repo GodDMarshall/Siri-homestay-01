@@ -1,0 +1,38 @@
+/* What the photographs show, as a ruled list. Each line opens with the roof-tile mark. */
+
+.features {
+  display: grid;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
+}
+
+.feature {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.875rem 0 0.875rem 2.25rem;
+  border-bottom: 1px solid var(--color-line);
+  background: linear-gradient(var(--color-tile), var(--color-tile)) no-repeat 0 1.55rem / 1.25rem
+    1px;
+}
+
+.featureLabel {
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.featureDetail {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+@media (width >= 40rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(1.5rem, 4vw, 3.5rem);
+  }
+}

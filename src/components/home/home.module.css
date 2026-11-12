@@ -1,0 +1,1118 @@
+/*
+ * The homepage: three acts of film (pinned pictures with captions) and five reading scenes
+ * between them. Colours, type and easing come from the design tokens in src/app/globals.css.
+ * Every number that times or frames a picture comes from src/content/scenes.ts as a custom
+ * property set inline by the components; this file only says how each part is laid out.
+ *
+ * An act is laid out in one of two ways, and the choice is made here, not in script, so the page
+ * the server sends is already the page that stays:
+ *
+ *  - "film" (the default): one picture pinned to the screen, the captions over it;
+ *  - "still": nothing pinned, every caption a section of its own with its photograph. It applies
+ *    under html[data-motion='still'] and, before the tier is known or without script, with
+ *    prefers-reduced-motion or scripting: none (the same two conditions as the motion engine).
+ *
+ * The two differ in a handful of custom properties set on the act (see "The switch" below);
+ * everything else is written once.
+ */
+
+/* --- Words of a scene ------------------------------------------------------------------- */
+
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.wordsHeading {
+  margin-top: 1rem;
+  max-width: 18ch;
+}
+
+.wordsText {
+  margin-top: 1.25rem;
+  max-width: 34rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  text-wrap: pretty;
+}
+
+.wordsLink {
+  margin-top: 1.75rem;
+}
+
+/* --- An act of the film ----------------------------------------------------------------- */
+
+.act {
+  /* Height of the picture on an upright screen; the words stand on the ground under it. */
+  --screen-h: 64vh;
+  --screen-h: 64lvh;
+  /*
+   * The shade under words set over a picture: a wash rising from the foot of the frame, deeper
+   * in the corner where the words stand. Wide and soft, so it reads as the light falling off,
+   * not as a pane behind the text.
+   */
+  --shade-wide:
+    radial-gradient(
+      64rem 40rem at 0% 100%,
+      rgb(9 17 13 / 0.74),
+      rgb(9 17 13 / 0.56) 42%,
+      rgb(9 17 13 / 0) 80%
+    ),
+    linear-gradient(
+      to top,
+      rgb(9 17 13 / 0.9) 0%,
+      rgb(9 17 13 / 0.72) 16%,
+      rgb(9 17 13 / 0.44) 32%,
+      rgb(9 17 13 / 0.16) 46%,
+      rgb(9 17 13 / 0) 60%
+    );
+  /* The switch: film values. */
+  --still: 0;
+  --film-display: block;
+  --skip-display: block;
+  --plates-display: none;
+  --beat-position: absolute;
+  --beat-inset: auto 0 0 0;
+  --beat-z: 6;
+  --inner-display: contents;
+}
+
+/* Reached by keyboard at the start of a pinned act: a way past it. */
+.skip {
+  position: absolute;
+  top: calc(var(--spacing-header) + 0.75rem);
+  left: var(--spacing-gutter);
+  z-index: 8;
+  display: var(--skip-display);
+  padding: 0.75rem 1.25rem;
+  border-radius: 9999px;
+  background-color: var(--color-bamboo-300);
+  color: var(--color-forest-950);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.skip:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.film {
+  position: absolute;
+  inset: 0;
+  display: var(--film-display);
+}
+
+/* The picture. Edge to edge on a wide screen; the upper part of an upright one. */
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--color-forest-950);
+}
+
+.screenBase,
+.screenOver {
+  position: absolute;
+  inset: 0;
+}
+
+/* A second stage comes up over the first as the visitor scrolls. */
+.screenOver {
+  opacity: clamp(
+    0,
+    (var(--p, 0) - var(--enter-from, 0)) / max(0.001, var(--enter-to, 1) - var(--enter-from, 0)),
+    1
+  );
+  will-change: opacity;
+}
+
+/*
+ * The still photograph under a stage's canvas is cropped around the focus point the scene data
+ * gives it (--fx and --fy are set on each layer by the engine from that point), not around the
+ * catalogue's, which the engine writes inline.
+ */
+.screen img {
+  object-position: calc(var(--fx, 0.5) * 100%) calc(var(--fy, 0.5) * 100%) !important;
+}
+
+/*
+ * The shade under the words: deliberate, wide and soft, rising from the foot of the picture. Its
+ * strength follows the scroll between the two values of the scene data (a day photograph needs
+ * more of it than a night one).
+ */
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background-image: var(--shade-wide);
+  opacity: calc(
+    var(--shade-a, 1) + (var(--shade-b, 1) - var(--shade-a, 1)) *
+      clamp(
+        0,
+        (var(--p, 0) - var(--shade-from, 0)) / max(0.001, var(--shade-to, 1) - var(--shade-from, 0)),
+        1
+      )
+  );
+  pointer-events: none;
+}
+
+/* The scroll cue and the bars sit in the engine's own layers; the cue must clear the lower bar. */
+.act .cue {
+  z-index: 7;
+}
+
+/*
+ * A caption. Its visibility follows the scroll progress of the act (--p, published by the
+ * engine's ScrollScene) in CSS alone. A caption that is not showing is also moved off the
+ * stage, so its links cannot be clicked through the one that is.
+ */
+.beat {
+  --t-in: clamp(0, (var(--p, 0) - var(--from, -1)) / var(--fade, 0.06), 1);
+  --t-out: clamp(0, (var(--to, 2) + var(--fade, 0.06) - var(--p, 0)) / var(--fade, 0.06), 1);
+  --show: min(var(--t-in), var(--t-out));
+  --on: clamp(0, var(--show) * 100000, 1);
+  --film: calc(1 - var(--still));
+  position: var(--beat-position);
+  inset: var(--beat-inset);
+  z-index: var(--beat-z);
+  display: grid;
+  grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+  column-gap: 2rem;
+  align-items: end;
+  padding: 0 calc(var(--film) * var(--spacing-gutter))
+    calc(var(--film) * (var(--bar, 0) * 100vh + clamp(1.75rem, 5.5vh, 3.75rem)));
+  padding: 0 calc(var(--film) * var(--spacing-gutter))
+    calc(var(--film) * (var(--bar, 0) * 100lvh + clamp(1.75rem, 5.5vh, 3.75rem) + 100lvh - 100svh));
+  opacity: max(var(--show), var(--still));
+  transform: translate3d(
+    0,
+    calc(
+      var(--film) *
+        ((1 - var(--t-in)) * 1.5rem - (1 - var(--t-out)) * 1rem - (1 - var(--on)) * 300vh)
+    ),
+    0
+  );
+}
+
+/* Reached by keyboard while it is scrolled out: shown, on its own ground, over whatever is there. */
+.beat:focus-within {
+  z-index: 7;
+  opacity: 1;
+  transform: none;
+}
+
+.beat:focus-within .beatWords {
+  box-shadow: 0 0 0 1.5rem rgb(9 17 13 / calc(0.94 * (1 - var(--on)) * var(--film)));
+  background-color: rgb(9 17 13 / calc(0.94 * (1 - var(--on)) * var(--film)));
+}
+
+/* Lets the film lay out the words and the side column itself; a grid of its own when still. */
+.beatInner {
+  display: var(--inner-display);
+  grid-column: 1 / -1;
+}
+
+.beatWords {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 2px rgb(9 17 13 / 0.55);
+}
+
+/* Over a picture a heading runs the width of its column: fewer lines, a lower shade. */
+.beatWords .wordsHeading {
+  max-width: none;
+}
+
+.beatWords .wordsText {
+  color: var(--color-plaster-100);
+}
+
+.beatWords :global(.ui-btn--secondary) {
+  border-color: rgb(247 243 234 / 0.72);
+  background-color: rgb(9 17 13 / 0.35);
+  text-shadow: none;
+}
+
+.beatSide {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: end;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+/* The catalogue caption of the photograph on screen, with its year. */
+.credits {
+  display: grid;
+  justify-items: end;
+}
+
+.credit {
+  --t-in: clamp(0, (var(--p, 0) - var(--from, -1)) / var(--fade, 0.06), 1);
+  --t-out: clamp(0, (var(--to, 2) + var(--fade, 0.06) - var(--p, 0)) / var(--fade, 0.06), 1);
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  color: var(--color-plaster-200);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-align: end;
+  text-shadow: 0 1px 2px rgb(9 17 13 / 0.7);
+  opacity: max(min(var(--t-in), var(--t-out)), var(--still));
+}
+
+.credit::before {
+  content: '';
+  flex: none;
+  width: 1.5rem;
+  height: 1px;
+  background-color: var(--color-tile);
+  transform: translateY(-0.3em);
+}
+
+/* The motion switch beside the name: one line, no hint (the hint still describes the switch). */
+.motion {
+  color: var(--color-plaster-50);
+}
+
+.motion > p:first-of-type {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Without script the switch could do nothing: it is not shown. */
+@media (scripting: none) {
+  .motion {
+    display: none;
+  }
+}
+
+/* The opening: the name, the place and the line rise as the bars open. CSS only. */
+.beatOpening .beatWords > * {
+  animation: home-rise var(--duration-scene) var(--ease-walk) both;
+  animation-delay: 900ms;
+}
+
+.beatOpening .beatWords > :nth-child(2) {
+  animation-delay: 1050ms;
+}
+
+.beatOpening .beatWords > :nth-child(3) {
+  animation-delay: 1250ms;
+}
+
+.beatOpening .beatSide {
+  animation: home-rise var(--duration-scene) var(--ease-walk) 1500ms both;
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1.25rem, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * The plates: the photographs of a beat where nothing is pinned. Everything from here to the
+ * end of the act styles either the plates (which the film does not show) or `.beatInner` (which
+ * is not a box in the film), so none of it needs to know which of the two layouts is in use.
+ */
+.plates {
+  display: var(--plates-display);
+}
+
+.plate {
+  position: relative;
+  margin: 0;
+}
+
+.platePhoto {
+  display: block;
+  width: 100%;
+}
+
+.plateImage {
+  object-position: calc(var(--fx, 0.5) * 100%) calc(var(--fy, 0.5) * 100%);
+}
+
+.plateCaption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.plateCaption::before {
+  content: '';
+  flex: none;
+  width: 1.5rem;
+  height: 1px;
+  background-color: var(--color-tile);
+  transform: translateY(-0.3em);
+}
+
+/* A plate with its caption underneath has no need of the caption the film shows. */
+.beatSplit .credits,
+.beatPair .credits {
+  display: var(--film-display);
+}
+
+/* Still, wide: one photograph edge to edge, the words over its shaded foot. */
+.beatCover .beatInner {
+  position: relative;
+  grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+  column-gap: 2rem;
+  align-items: end;
+  min-height: min(88vh, 62.5vw);
+  min-height: min(88svh, 62.5vw);
+  padding: 8rem var(--spacing-gutter) clamp(2rem, 6vh, 4rem);
+}
+
+.beatOpening.beatCover .beatInner {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.beatCover .plates,
+.beatCover .plate {
+  position: absolute;
+  inset: 0;
+}
+
+.beatCover .platePhoto {
+  height: 100%;
+}
+
+.beatCover .plate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--shade-wide);
+}
+
+/* Still, wide: one photograph beside the words, its caption under it. */
+.beatSplit .beatInner {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  column-gap: clamp(2rem, 5vw, 6rem);
+  align-items: center;
+  max-width: calc(var(--container-wide) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding: var(--spacing-section-sm) var(--spacing-gutter);
+}
+
+.beatSplit .plates {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.beatSplit .platePhoto {
+  aspect-ratio: 1;
+  border-radius: var(--radius-xs);
+}
+
+/* Still, wide: two photographs side by side, the words under them. */
+.beatPair .beatInner {
+  grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+  column-gap: 2rem;
+  row-gap: clamp(1.75rem, 3vw, 2.75rem);
+  align-items: end;
+  padding: 0 var(--spacing-gutter) var(--spacing-section-sm);
+}
+
+.beatPair .plates {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 2px;
+  margin-inline: calc(-1 * var(--spacing-gutter));
+}
+
+.beatPair .platePhoto {
+  aspect-ratio: 3 / 2;
+}
+
+.beatPair .plateCaption {
+  padding-inline: var(--spacing-gutter);
+}
+
+/* --- Upright screens ---------------------------------------------------------------------- */
+
+@media (max-aspect-ratio: 4 / 5) {
+  .screen {
+    bottom: auto;
+    height: var(--screen-h);
+  }
+
+  /*
+   * The ground under the picture is the colour of the bars that open onto it, so the lower bar
+   * and the ground are one surface.
+   */
+  .act {
+    background-color: var(--color-forest-975);
+  }
+
+  /* Solid ground under the picture, rising into its foot. */
+  .shade {
+    --ground: calc(100vh - var(--screen-h));
+    --ground: calc(100lvh - var(--screen-h));
+    background-image: linear-gradient(
+      to top,
+      rgb(9 17 13) 0,
+      rgb(9 17 13) var(--ground),
+      rgb(9 17 13 / 0.86) calc(var(--ground) + 3rem),
+      rgb(9 17 13 / 0.55) calc(var(--ground) + 8rem),
+      rgb(9 17 13 / 0) calc(var(--ground) + 15rem)
+    );
+    opacity: 1;
+  }
+
+  /* The words stand on the ground, so one caption hands over to the next almost at once. */
+  .beat {
+    --t-in: clamp(0, (var(--p, 0) - var(--from-upright, -1)) / var(--fade, 0.06), 1);
+    --t-out: clamp(
+      0,
+      (var(--to-upright, 2) + var(--fade, 0.06) - var(--p, 0)) / var(--fade, 0.06),
+      1
+    );
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
+    padding: 0 calc(var(--film) * var(--spacing-gutter)) calc(var(--film) * 1.5rem);
+    padding: 0 calc(var(--film) * var(--spacing-gutter))
+      calc(var(--film) * (1.5rem + 100lvh - 100svh));
+  }
+
+  .beatSide {
+    justify-items: start;
+  }
+
+  .credits {
+    justify-items: start;
+  }
+
+  .credit {
+    text-align: start;
+  }
+
+  /* The cue moves out of the way of the words: to the right-hand corner. */
+  .act .cue {
+    left: auto;
+    right: var(--spacing-gutter);
+    width: auto;
+    margin-left: 0;
+  }
+
+  .beatOpening .beatSide {
+    padding-inline-end: 4.5rem;
+  }
+
+  /* Still, upright: the photograph above, the words on the ground under it. */
+  .beatCover .beatInner,
+  .beatSplit .beatInner,
+  .beatPair .beatInner {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.5rem;
+    min-height: 0;
+    max-width: none;
+    padding: 0 var(--spacing-gutter) var(--spacing-section-sm);
+  }
+
+  .beatCover .plates,
+  .beatSplit .plates,
+  .beatPair .plates {
+    position: relative;
+    inset: auto;
+    grid-column: auto;
+    grid-row: auto;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.5rem;
+    margin-inline: calc(-1 * var(--spacing-gutter));
+  }
+
+  /* The words overlap the shaded foot of the photograph, as they do in the film. */
+  .beatCover .plates {
+    margin-bottom: -7.5rem;
+  }
+
+  .beatCover .plate {
+    position: relative;
+    inset: auto;
+    height: var(--screen-h);
+  }
+
+  .beatCover .plate::after {
+    background-image: linear-gradient(
+      to top,
+      rgb(9 17 13) 0,
+      rgb(9 17 13 / 0.86) 3rem,
+      rgb(9 17 13 / 0.55) 8rem,
+      rgb(9 17 13 / 0) 15rem
+    );
+  }
+
+  .beatSplit .platePhoto {
+    aspect-ratio: 4 / 5;
+    border-radius: 0;
+  }
+
+  .beatSplit .plateCaption,
+  .beatPair .plateCaption {
+    padding-inline: var(--spacing-gutter);
+  }
+}
+
+/* --- The switch: still values ------------------------------------------------------------- */
+
+:global(html[data-motion='still']) .act {
+  --still: 1;
+  --film-display: none;
+  --skip-display: none;
+  --plates-display: grid;
+  --beat-position: relative;
+  --beat-inset: auto;
+  --beat-z: auto;
+  --inner-display: grid;
+}
+
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .act {
+    --still: 1;
+    --film-display: none;
+    --skip-display: none;
+    --plates-display: grid;
+    --beat-position: relative;
+    --beat-inset: auto;
+    --beat-z: auto;
+    --inner-display: grid;
+  }
+}
+
+/* --- Reading scenes ----------------------------------------------------------------------- */
+
+.reading {
+  position: relative;
+  padding-block: var(--spacing-section);
+  /* A print that drifts may leave its own box, never the section. */
+  overflow: clip;
+}
+
+/* A photograph shown as a print: cropped to a shape, with its catalogue caption. */
+.print {
+  margin: 0;
+}
+
+.printPhoto {
+  display: block;
+  aspect-ratio: var(--ar, 1.5);
+  border-radius: var(--radius-xs);
+}
+
+.printImage {
+  object-position: calc(var(--fx, 0.5) * 100%) calc(var(--fy, 0.5) * 100%);
+}
+
+/* A print with a mat, for the phone photographs: shown small, like a print on a table. */
+.framed {
+  padding: clamp(0.5rem, 1.2vw, 0.875rem);
+  border-radius: var(--radius-xs);
+  background-color: var(--color-raised);
+  box-shadow: var(--shadow-md);
+}
+
+.framed :global(.site-figure__caption) {
+  margin-top: 0.625rem;
+}
+
+/*
+ * Prints move against the page at different rates while they cross the screen, which gives the
+ * collage its depth. A scroll-driven animation: no script, nothing runs off screen, and where
+ * the browser has none the prints simply stay put.
+ */
+@supports (animation-timeline: view()) {
+  :global(html[data-motion='full']) .drift,
+  :global(html[data-motion='lite']) .drift {
+    animation: home-drift linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+    will-change: transform;
+  }
+}
+
+@keyframes home-drift {
+  from {
+    transform: translate3d(0, calc(var(--drift, 0) * 100%), 0);
+  }
+
+  to {
+    transform: translate3d(0, calc(var(--drift, 0) * -100%), 0);
+  }
+}
+
+/* Scene 3: the grounds. */
+.grounds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.5rem, 8vw, 4rem);
+}
+
+.groundsDoor {
+  width: 72%;
+  justify-self: end;
+}
+
+.groundsGable {
+  width: 88%;
+}
+
+.groundsStats {
+  margin-top: clamp(0.5rem, 3vw, 2rem);
+}
+
+@media (width >= 56rem) {
+  .grounds {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      'words villas'
+      'door villas'
+      'door gable'
+      'stats stats';
+    column-gap: clamp(2.5rem, 6vw, 7rem);
+    row-gap: clamp(2.5rem, 5vw, 5rem);
+    align-items: start;
+  }
+
+  .groundsWords {
+    grid-area: words;
+    padding-top: clamp(1rem, 5vw, 5rem);
+  }
+
+  .groundsVillas {
+    grid-area: villas;
+  }
+
+  .groundsDoor {
+    grid-area: door;
+    width: 78%;
+    justify-self: center;
+  }
+
+  .groundsGable {
+    grid-area: gable;
+    width: 76%;
+    justify-self: end;
+  }
+
+  .groundsStats {
+    grid-area: stats;
+  }
+}
+
+/* Scene 5: choose a door. */
+.doors {
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 4rem);
+}
+
+.doorsFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+/* Scene 6: the lawn. Two prints, one overlapping the other. */
+.lawn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.5rem, 8vw, 4rem);
+  align-items: center;
+}
+
+.lawnPrints {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+}
+
+.lawnDay {
+  grid-column: 1 / span 10;
+  grid-row: 1;
+}
+
+.lawnNight {
+  z-index: 1;
+  grid-column: 6 / -1;
+  grid-row: 1;
+  margin-top: 58%;
+}
+
+/* The second print overlaps the first: the first keeps its caption clear of it. */
+.lawnDay :global(.site-figure__caption) {
+  max-width: 46%;
+}
+
+@media (width >= 56rem) {
+  .lawn {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    column-gap: clamp(2.5rem, 6vw, 7rem);
+  }
+
+  .lawnDay {
+    grid-column: 1 / span 8;
+  }
+
+  .lawnNight {
+    grid-column: 7 / -1;
+    margin-top: 44%;
+  }
+}
+
+/* Scene 7: at the table. */
+.table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.5rem, 8vw, 4rem);
+  align-items: center;
+}
+
+@media (width >= 56rem) {
+  .table {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    column-gap: clamp(2.5rem, 6vw, 7rem);
+  }
+}
+
+.menu {
+  display: grid;
+  width: 100%;
+  margin-top: 2rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.menuItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--color-line);
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.note {
+  margin-top: 1rem;
+  max-width: 34rem;
+  color: var(--color-ink-subtle);
+  font-size: var(--text-sm);
+}
+
+/* Scene 8: finding us. The way in as a strip of named stops, and the places nearby. */
+.finding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.5rem, 8vw, 4rem);
+  align-items: start;
+}
+
+@media (width >= 56rem) {
+  .finding {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: clamp(2.5rem, 6vw, 7rem);
+  }
+}
+
+.findingSide {
+  display: grid;
+  gap: clamp(2rem, 4vw, 3rem);
+}
+
+.route {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background-color: var(--color-raised);
+}
+
+.routeStops {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+}
+
+/* The road: one line down the strip, from the first stop to the homestay. */
+.routeStops::before {
+  content: '';
+  position: absolute;
+  top: 1.375rem;
+  bottom: 1.375rem;
+  left: 0.6875rem;
+  width: 2px;
+  background-color: var(--color-line-strong);
+}
+
+.routeStop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.75rem;
+}
+
+.routeMark {
+  position: relative;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.routeMark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+}
+
+/* A road is a stretch of the line: a small tick on it. */
+.routeRoad .routeMark::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  background-color: var(--color-line-strong);
+}
+
+/* A junction is a ring. */
+.routeNode .routeMark::before {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--color-ink);
+  background-color: var(--color-raised);
+}
+
+/* The homestay is the filled mark at the end. */
+.routeHome .routeMark::before {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 3px solid var(--color-raised);
+  background-color: var(--color-tile);
+  box-shadow: 0 0 0 2px var(--color-tile);
+}
+
+.routeRoad .routeLabel {
+  color: var(--color-ink-muted);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.routeNode .routeLabel,
+.routeHome .routeLabel {
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.routeHome .routeLabel {
+  font-weight: 500;
+}
+
+.routeNote {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-subtle);
+  font-size: var(--text-xs);
+}
+
+.placesHeading {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  letter-spacing: var(--text-2xl--letter-spacing);
+  font-weight: 420;
+}
+
+.placesIntro {
+  margin-top: 0.75rem;
+  max-width: 38rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.places {
+  display: grid;
+  margin-top: 1.25rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.placeName {
+  font-weight: 600;
+}
+
+.placeNote {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* Scene 9: the phone numbers under the invitation. */
+.phones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  margin-top: 1.25rem;
+  color: var(--color-plaster-100);
+  font-size: var(--text-sm);
+}
+
+.phone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--color-plaster-50);
+  font-size: var(--text-base);
+  font-weight: 650;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-decoration-color: rgb(247 243 234 / 0.5);
+}
+
+.phone:hover {
+  text-decoration-color: currentColor;
+}
+
+/* --- The rail: where in the film the visitor is ------------------------------------------- */
+
+/*
+ * A column of ticks at the right-hand edge of a wide screen, one for each chapter of the page,
+ * each a link to it. Quiet by design: the tick of the chapter on screen is longer and brighter,
+ * and a name appears only under the pointer or the keyboard.
+ */
+.rail {
+  display: none;
+}
+
+@media (width >= 64rem) and (min-aspect-ratio: 4 / 5) {
+  .rail {
+    position: fixed;
+    top: 50%;
+    right: 0;
+    z-index: var(--z-sticky);
+    display: block;
+    transform: translateY(-50%);
+  }
+}
+
+.railList {
+  display: grid;
+}
+
+.railLink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 3.25rem;
+  height: 1.75rem;
+  padding-inline-end: 1rem;
+  border-radius: var(--radius-sm);
+  outline-offset: -2px;
+}
+
+/* The tick: plaster with a dark edge, so it shows on a photograph, on forest and on plaster. */
+.railTick {
+  width: 0.875rem;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--color-plaster-50);
+  box-shadow: 0 0 0 1px rgb(13 23 18 / 0.55);
+  opacity: 0.6;
+  transform-origin: 100% 50%;
+  transition:
+    transform var(--duration-base) var(--ease-walk),
+    opacity var(--duration-base) var(--ease-walk),
+    background-color var(--duration-base) var(--ease-walk);
+}
+
+.railLink[aria-current] .railTick {
+  background-color: var(--color-bamboo-300);
+  opacity: 1;
+  transform: scaleX(1.9);
+}
+
+.railLabel {
+  position: absolute;
+  top: 50%;
+  right: calc(100% - 0.25rem);
+  padding: 0.4rem 0.85rem;
+  border-radius: 9999px;
+  background-color: rgb(13 23 18 / 0.9);
+  color: var(--color-plaster-50);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(0.375rem, -50%, 0);
+  transition:
+    opacity var(--duration-base) var(--ease-walk),
+    transform var(--duration-base) var(--ease-walk);
+  pointer-events: none;
+}
+
+.railLink:hover .railLabel,
+.railLink:focus-visible .railLabel {
+  opacity: 1;
+  transform: translate3d(0, -50%, 0);
+}
+
+.railLink:hover .railTick,
+.railLink:focus-visible .railTick {
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  .railTick {
+    background-color: CanvasText;
+  }
+
+  .railLink[aria-current] .railTick {
+    background-color: Highlight;
+  }
+}

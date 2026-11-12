@@ -21,7 +21,8 @@ export interface RelativeTimeProps {
  */
 export function RelativeTime({ at, now, mode = 'ago', className }: RelativeTimeProps) {
   const reference = now ?? new Date();
-  const text = mode === 'waiting' ? formatWaiting(at, reference) : formatRelativeTime(at, reference);
+  const text =
+    mode === 'waiting' ? formatWaiting(at, reference) : formatRelativeTime(at, reference);
   return (
     <time dateTime={at.toISOString()} title={formatExactTime(at)} className={className}>
       {text}

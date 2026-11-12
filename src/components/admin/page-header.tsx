@@ -64,7 +64,9 @@ export function PageHeader({
             <p className="max-w-reading text-base text-pretty text-ink-muted">{description}</p>
           ) : null}
         </div>
-        {actions ? <div className="flex flex-none flex-wrap items-center gap-3">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-none flex-wrap items-center gap-3">{actions}</div>
+        ) : null}
       </div>
       {flash ? <FlashMessage /> : null}
     </header>

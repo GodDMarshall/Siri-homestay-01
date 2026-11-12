@@ -10,22 +10,16 @@ import { villasOverview } from '@/content/rooms';
 import { site } from '@/content/site';
 
 export type OnwardId =
-  | 'explore'
-  | 'stay'
-  | 'estate'
-  | 'experiences'
-  | 'gallery'
-  | 'location'
-  | 'contact'
-  | 'enquire';
+  'explore' | 'stay' | 'estate' | 'experiences' | 'gallery' | 'location' | 'contact' | 'enquire';
 
-interface OnwardTarget {
+export interface OnwardTarget {
   href: string;
   /** One line under the link: the destination's own heading where the content has one. */
   text: string;
 }
 
-const TARGETS: Record<OnwardId, OnwardTarget> = {
+/** Where each link leads. Exported so a test can hold every address to a real page. */
+export const ONWARD_TARGETS: Record<OnwardId, OnwardTarget> = {
   explore: { href: '/explore', text: exploreIntro.heading },
   stay: { href: '/stay', text: villasOverview.heading },
   estate: { href: '/estate', text: estateIntro.heading },
@@ -62,7 +56,7 @@ export function OnwardLinks({ to, title = 'Keep looking', className }: OnwardLin
       </div>
       <ul className="mt-8 grid gap-x-10 border-t border-line md:grid-cols-3 md:border-t-0">
         {to.map((id) => {
-          const target = TARGETS[id];
+          const target = ONWARD_TARGETS[id];
           return (
             <li key={id} className="border-b border-line md:border-t md:border-b-0">
               <Link

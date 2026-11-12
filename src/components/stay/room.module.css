@@ -1,0 +1,1091 @@
+/*
+ * A room journey page (/stay/[slug]). Colours, type and easing are the design tokens.
+ *
+ * Two layouts, chosen by the shape of the window and never by script:
+ *
+ *  - wide (as wide as tall, or wider): photographs run large and words stand in their dark corner
+ *    or beside them;
+ *  - upright (taller than wide, a phone held normally): a photograph keeps a frame at the top and
+ *    the words sit under it on the night ground, so a landscape photograph is never cut down to a
+ *    sliver and no word lies on a bright window.
+ *
+ * And two modes. In the pinned mode the two scenes follow the scroll position (--p, set on the
+ * stage by ScrollScene). In the flowing mode they are ordinary sections: `--still` is 1, which
+ * switches every fade off, and a short list of rules at the foot of each part undoes the pinned
+ * layout. The flowing mode applies in three cases, written as two groups of rules:
+ *
+ *  - the visitor is on the still tier (html[data-motion='still']);
+ *  - before script has run: reduced motion is asked for, or there is no script at all;
+ *  - the window is very short (a page zoomed to 400 %, a tiny phone on its side), where a pinned
+ *    stage could not hold the words. There the engine's own pinning is undone as well.
+ *
+ * The second group has no test of the tier: a tier forced against the system's own preference
+ * exists only on the motion test bench.
+ */
+
+/* --- Shared text ----------------------------------------------------------------------- */
+
+.beatText {
+  max-width: 34rem;
+  margin-top: 1rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  text-wrap: pretty;
+}
+
+.bodyText {
+  max-width: 38rem;
+  margin-top: 1.25rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  text-wrap: pretty;
+}
+
+/* A caveat in the content's own words: set apart by a roof-tile rule, not by a box. */
+.note {
+  max-width: 36rem;
+  margin-top: 1.5rem;
+  padding-left: 1.125rem;
+  border-left: 2px solid var(--color-tile);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/*
+ * A depth stage inside one of this page's frames always fills the frame, on every tier: the frame
+ * decides the size. (On its own the engine's still layout gives a stage its photograph's shape.)
+ */
+.heroFrame .stageFit.stageFit.stageFit,
+.viewFrame .stageFit.stageFit.stageFit {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+/* --- Hero: the bed, held ----------------------------------------------------------------- */
+
+.heroScene {
+  --still: 0;
+}
+
+.heroStage {
+  /* How far the title and the words about the bed have arrived, 0 to 1. */
+  --title: max(var(--still), clamp(0, (0.3 - var(--p, 0)) / 0.08, 1));
+  --beat: max(var(--still), clamp(0, (var(--p, 0) - 0.5) / 0.09, 1));
+  /* 1 once the title has gone, which moves it out of reach of the pointer. */
+  --title-away: calc((1 - var(--still)) * clamp(0, (var(--p, 0) - 0.4) * 1000, 1));
+  /* Height of the photograph's frame on an upright screen: it leaves room for the words. */
+  --hero-frame: clamp(13rem, min(54svh, 100svh - 18rem), 112vw);
+  /* How far above the foot of the stage the words stand on a wide screen. */
+  --hero-foot: calc(clamp(2.25rem, 9vh, 5.5rem) + 100lvh - 100svh);
+  background-color: var(--color-forest-950);
+}
+
+/* Clipped, because the shade behind the words reaches further than the frame on a narrow window. */
+.heroPicture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.heroFrame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Everything laid over the photograph for the eye rather than for reading. */
+.heroGrade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  animation: room-fade 1400ms var(--ease-walk) both;
+}
+
+.heroVignette {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    ellipse 90% 80% at 50% 44%,
+    transparent 52%,
+    color-mix(in srgb, var(--color-forest-975) 44%, transparent) 100%
+  );
+}
+
+.heroBars::before,
+.heroBars::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4.5%;
+  background-color: var(--color-forest-975);
+}
+
+.heroBars::before {
+  top: 0;
+}
+
+.heroBars::after {
+  bottom: 0;
+}
+
+.heroTitle {
+  position: absolute;
+  z-index: 3;
+  left: var(--spacing-gutter);
+  right: var(--spacing-gutter);
+  bottom: var(--hero-foot);
+  opacity: var(--title);
+  transform: translate3d(0, calc((1 - var(--title)) * -1.25rem - var(--title-away) * 200vh), 0);
+  will-change: opacity, transform;
+}
+
+/* Reached by keyboard after it has scrolled away: show it rather than focus something unseen. */
+.heroTitle:focus-within {
+  opacity: 1;
+  transform: none;
+}
+
+/* The settle: as the page opens the title rises into place. */
+.heroTitleInner {
+  position: relative;
+  width: fit-content;
+  max-width: min(44rem, 100%);
+  animation: room-rise 1000ms var(--ease-walk) 240ms both;
+}
+
+/*
+ * The shade the words stand on. It grows out of the lower left corner of the frame, where each
+ * bed photograph is already at its darkest (headboard and bed frame), and it is sized from the
+ * words themselves: however they wrap, the furthest letter is still on the dense part. It comes
+ * and goes with the words, so the bed is seen clean in between.
+ */
+.heroTitleInner::before,
+.heroBeat::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -95%;
+  right: -80%;
+  bottom: calc(-1 * var(--hero-foot));
+  left: calc(-1 * var(--spacing-gutter));
+  background-image: radial-gradient(
+    ellipse 100% 100% at 0% 100%,
+    color-mix(in srgb, var(--color-forest-975) 95%, transparent) 0%,
+    color-mix(in srgb, var(--color-forest-975) 91%, transparent) 48%,
+    color-mix(in srgb, var(--color-forest-975) 76%, transparent) 76%,
+    color-mix(in srgb, var(--color-forest-975) 38%, transparent) 90%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.heroCrumbs {
+  margin-bottom: 0.5rem;
+  margin-left: -0.125rem;
+}
+
+.heroHeading {
+  margin-top: 0.875rem;
+  /* Never taller than the room a short, wide window leaves for it. */
+  font-size: min(var(--text-5xl), 13vh);
+}
+
+.heroKicker {
+  max-width: 34rem;
+  margin-top: 0.875rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.heroBeat {
+  position: absolute;
+  z-index: 3;
+  left: var(--spacing-gutter);
+  bottom: var(--hero-foot);
+  width: fit-content;
+  max-width: min(36rem, 100% - 2 * var(--spacing-gutter));
+  opacity: var(--beat);
+  transform: translate3d(0, calc((1 - var(--beat)) * 1.5rem), 0);
+  will-change: opacity, transform;
+}
+
+.heroBeatHeading {
+  font-size: min(var(--text-3xl), 9vh);
+}
+
+/*
+ * Arriving through a doorway: the overlay hands over to the bare photograph, and the title and
+ * its shade come in only as the overlay lets go (hero-settle.tsx sets the attribute).
+ */
+.heroPicture[data-arrival='door'] .heroGrade,
+.heroPicture[data-arrival='door'] .heroTitleInner {
+  animation: none;
+  opacity: 0;
+}
+
+.heroPicture[data-arrival='door'] .heroTitleInner {
+  transform: translate3d(0, 1rem, 0);
+}
+
+.heroPicture[data-arrival='in'] .heroGrade,
+.heroPicture[data-arrival='in'] .heroTitleInner {
+  animation: none;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 900ms var(--ease-walk),
+    transform 900ms var(--ease-walk);
+}
+
+@keyframes room-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1rem, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes room-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* A short, wide window (a phone on its side): everything a size smaller. */
+@media (min-aspect-ratio: 1/1) and (height <= 30rem) {
+  .heroCrumbs {
+    margin-bottom: 0;
+  }
+
+  .heroHeading,
+  .heroKicker {
+    margin-top: 0.5rem;
+  }
+
+  .heroKicker,
+  .heroBeat .beatText {
+    font-size: var(--text-base);
+  }
+
+  .heroBeat .beatText {
+    margin-top: 0.5rem;
+  }
+
+  .heroCue {
+    display: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .heroPicture {
+    position: relative;
+    inset: auto;
+  }
+
+  .heroFrame {
+    position: relative;
+    inset: auto;
+    height: var(--hero-frame);
+  }
+
+  .heroGrade {
+    inset: 0 0 auto;
+    height: var(--hero-frame);
+  }
+
+  .heroBars,
+  .heroTitleInner::before,
+  .heroBeat::before {
+    display: none;
+  }
+
+  .heroTitle {
+    position: relative;
+    inset: auto;
+    padding: 1rem var(--spacing-gutter) 0;
+  }
+
+  .heroTitleInner {
+    width: auto;
+  }
+
+  .heroCrumbs {
+    margin-bottom: 0.25rem;
+  }
+
+  .heroHeading {
+    font-size: min(var(--text-5xl), 7.5svh);
+  }
+
+  .heroKicker {
+    font-size: var(--text-base);
+  }
+
+  .heroBeat {
+    top: calc(var(--hero-frame) + 1.75rem);
+    right: var(--spacing-gutter);
+    bottom: auto;
+    width: auto;
+    max-width: none;
+  }
+
+  .heroBeatHeading {
+    font-size: min(var(--text-3xl), 5.2svh);
+  }
+
+  .heroBeat .beatText {
+    font-size: clamp(0.9375rem, 2.3svh, 1.125rem);
+  }
+}
+
+/* The cue would sit on the words where an upright window is short. */
+@media (max-aspect-ratio: 1/1) and (height <= 44rem) {
+  .heroCue {
+    display: none;
+  }
+}
+
+/* Flowing mode: the hero is a still frame with its title, and the words about the bed follow. */
+
+:global(html[data-motion='still']) .heroScene {
+  --still: 1;
+}
+
+:global(html[data-motion='still']) .heroPicture {
+  position: relative;
+  inset: auto;
+  height: 100svh;
+  min-height: 28rem;
+}
+
+:global(html[data-motion='still']) .heroBeat {
+  position: relative;
+  inset: auto;
+  width: auto;
+  margin-inline: var(--spacing-gutter);
+  padding-block: var(--spacing-section-sm);
+}
+
+:global(html[data-motion='still']) .heroBeat::before {
+  display: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  :global(html[data-motion='still']) .heroPicture {
+    height: auto;
+    min-height: 0;
+  }
+
+  :global(html[data-motion='still']) .heroBeat {
+    padding-block: var(--spacing-section-sm) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (scripting: none), (height <= 20rem) {
+  .heroScene {
+    --still: 1;
+  }
+
+  .heroPicture {
+    position: relative;
+    inset: auto;
+    height: 100svh;
+    min-height: 28rem;
+  }
+
+  .heroBeat {
+    position: relative;
+    inset: auto;
+    width: auto;
+    margin-inline: var(--spacing-gutter);
+    padding-block: var(--spacing-section-sm);
+  }
+
+  .heroBeat::before {
+    display: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) and (prefers-reduced-motion: reduce),
+  (max-aspect-ratio: 1/1) and (scripting: none),
+  (max-aspect-ratio: 1/1) and (height <= 20rem) {
+  .heroPicture {
+    height: auto;
+    min-height: 0;
+  }
+
+  .heroBeat {
+    padding-block: var(--spacing-section-sm) 0;
+  }
+}
+
+/* --- The doorway ------------------------------------------------------------------------ */
+
+.doorway {
+  padding-block: var(--spacing-section);
+}
+
+.doorwayInner {
+  display: grid;
+  gap: clamp(2rem, 1rem + 4vw, 5rem);
+  align-items: center;
+}
+
+.doorwayFigure {
+  width: 100%;
+  max-width: 30rem;
+  margin: 0;
+}
+
+.doorwayPhoto {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-xs);
+}
+
+.doorwayImage {
+  object-position: var(--door-x, 50%) var(--door-y, 50%);
+}
+
+@media (width >= 56rem) {
+  .doorwayInner {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+
+/* --- The room unfolds ------------------------------------------------------------------- */
+
+.viewsScene {
+  --still: 0;
+}
+
+.viewsStage {
+  background-color: var(--color-forest-950);
+}
+
+.views {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'words picture';
+  align-items: center;
+  column-gap: clamp(2rem, 5vw, 5.5rem);
+  width: 100%;
+  max-width: calc(var(--container-wide) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding: calc(var(--spacing-header) + clamp(0.75rem, 4vh, 2.5rem)) var(--spacing-gutter)
+    calc(clamp(0.75rem, 4vh, 2.5rem) + 100lvh - 100svh);
+}
+
+/* Each view is a photograph and its words in the document; here they go to their two places. */
+.view {
+  display: contents;
+  --picture: max(
+    var(--still),
+    clamp(0, (var(--p, 0) - var(--picture-from)) / var(--picture-span), 1)
+  );
+  --words: max(
+    var(--still),
+    min(
+      clamp(0, (var(--p, 0) - var(--words-from)) / var(--words-span), 1),
+      clamp(0, (var(--words-gone) - var(--p, 0)) / var(--words-leave), 1)
+    )
+  );
+}
+
+.viewFigure {
+  grid-area: picture;
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+
+/* Later pictures lie over earlier ones and dissolve in; nothing fades out, so no dip to dark. */
+.viewFrame {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background-color: var(--color-forest-900);
+  opacity: var(--picture);
+  will-change: opacity;
+}
+
+/* Not on show: out of the layout, so its depth stage gives its drawing surface back. */
+.viewFrame[data-away] {
+  display: none;
+}
+
+.viewCaption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding-top: 0.75rem;
+  color: var(--color-ink-subtle);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  opacity: var(--words);
+}
+
+.viewCaption::before {
+  content: '';
+  flex: none;
+  width: 1.5rem;
+  height: 1px;
+  background-color: var(--color-tile);
+  transform: translateY(-0.3em);
+}
+
+.viewWords {
+  grid-area: words;
+  min-width: 0;
+  opacity: var(--words);
+  transform: translate3d(0, calc((1 - var(--words)) * 1.25rem), 0);
+  will-change: opacity, transform;
+}
+
+.viewHeading {
+  font-size: min(var(--text-3xl), 9vh);
+}
+
+.viewCount {
+  margin-bottom: 1rem;
+  color: var(--color-accent);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+/* How far through the views the visitor is: a hairline that fills as the scene is scrolled. */
+.viewsRule {
+  grid-area: words;
+  align-self: end;
+  width: min(100%, 12rem);
+  height: 1px;
+  background-color: var(--color-line);
+}
+
+.viewsRule::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background-color: var(--color-accent);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
+}
+
+/* A short, wide window (a phone on its side): even columns and everything a size smaller. */
+@media (min-aspect-ratio: 1/1) and (height <= 30rem) {
+  .views {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+    padding-top: calc(var(--spacing-header) + 0.5rem);
+    padding-bottom: calc(0.5rem + 100lvh - 100svh);
+  }
+
+  .viewCaption {
+    min-height: 0;
+    padding-top: 0.375rem;
+  }
+
+  .viewCount {
+    margin-bottom: 0.375rem;
+  }
+
+  .viewWords .beatText {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .viewsRule {
+    display: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .views {
+    /* The frame leaves room under it for the header above and the words below. */
+    --view-frame: clamp(11rem, min(46svh, 100svh - 22rem), 100vw);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'picture' 'words';
+    align-items: start;
+    row-gap: 0.5rem;
+    padding-top: var(--spacing-header);
+    padding-bottom: calc(1rem + 100lvh - 100svh);
+  }
+
+  .viewFigure {
+    align-self: start;
+    grid-template-rows: var(--view-frame) auto;
+    margin-inline: calc(-1 * var(--spacing-gutter));
+  }
+
+  .viewFrame {
+    border-radius: 0;
+  }
+
+  .viewCaption {
+    min-height: 0;
+    padding-inline: var(--spacing-gutter);
+    padding-top: 0.5rem;
+  }
+
+  .viewCount {
+    margin-bottom: 0.5rem;
+  }
+
+  .viewHeading {
+    font-size: min(var(--text-3xl), 4.6svh);
+  }
+
+  .viewWords .beatText {
+    margin-top: 0.625rem;
+    font-size: clamp(0.9375rem, 2.3svh, 1.125rem);
+  }
+
+  .viewsRule {
+    display: none;
+  }
+}
+
+/* Flowing mode: each view is a photograph, whole, with its words beside or under it. */
+
+:global(html[data-motion='still']) .viewsScene {
+  --still: 1;
+}
+
+:global(html[data-motion='still']) .views {
+  position: relative;
+  inset: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+  grid-template-areas: none;
+  row-gap: var(--spacing-section-sm);
+  padding-block: var(--spacing-section);
+}
+
+:global(html[data-motion='still']) .view {
+  display: grid;
+  gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  align-items: center;
+}
+
+:global(html[data-motion='still']) .viewFigure,
+:global(html[data-motion='still']) .viewWords {
+  grid-area: auto;
+}
+
+:global(html[data-motion='still']) .viewFigure {
+  display: block;
+  margin-inline: 0;
+}
+
+:global(html[data-motion='still']) .viewFrame,
+:global(html[data-motion='still']) .viewFrame[data-away] {
+  display: block;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-xs);
+}
+
+:global(html[data-motion='still']) .viewCaption {
+  padding-inline: 0;
+}
+
+:global(html[data-motion='still']) .viewsRule {
+  display: none;
+}
+
+@media (width >= 56rem) {
+  :global(html[data-motion='still']) .view {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  :global(html[data-motion='still']) .view:nth-child(even) .viewFigure {
+    order: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (scripting: none), (height <= 20rem) {
+  .viewsScene {
+    --still: 1;
+  }
+
+  .views {
+    position: relative;
+    inset: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: none;
+    row-gap: var(--spacing-section-sm);
+    padding-block: var(--spacing-section);
+  }
+
+  .view {
+    display: grid;
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
+    align-items: center;
+  }
+
+  .viewFigure,
+  .viewWords {
+    grid-area: auto;
+  }
+
+  .viewFigure {
+    display: block;
+    margin-inline: 0;
+  }
+
+  .viewFrame,
+  .viewFrame[data-away] {
+    display: block;
+    aspect-ratio: 3 / 2;
+    border-radius: var(--radius-xs);
+  }
+
+  .viewCaption {
+    padding-inline: 0;
+  }
+
+  .viewsRule {
+    display: none;
+  }
+}
+
+@media (width >= 56rem) and (prefers-reduced-motion: reduce),
+  (width >= 56rem) and (scripting: none),
+  (width >= 56rem) and (height <= 20rem) {
+  .view {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .view:nth-child(even) .viewFigure {
+    order: 2;
+  }
+}
+
+/*
+ * A very short window: the engine would still pin its stages, and a stage this short cannot hold
+ * the words. Both scenes become ordinary sections here whatever the tier (the rules above lay
+ * them out); the doubled class names outweigh the engine's own rules for a scene and its stage.
+ */
+@media (height <= 20rem) {
+  .heroScene.heroScene.heroScene,
+  .viewsScene.viewsScene.viewsScene {
+    height: auto;
+  }
+
+  .heroStage.heroStage.heroStage,
+  .viewsStage.viewsStage.viewsStage {
+    position: relative;
+    height: auto;
+    overflow: visible;
+  }
+
+  .heroCue {
+    display: none;
+  }
+}
+
+/* --- The bathroom ----------------------------------------------------------------------- */
+
+.bathroom {
+  display: grid;
+  gap: clamp(2rem, 1rem + 4vw, 5rem);
+  align-items: center;
+}
+
+.bathroomPhotos {
+  display: grid;
+  gap: 1.5rem 1rem;
+  min-width: 0;
+}
+
+.bathroomPair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+@media (width >= 56rem) {
+  .bathroom {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .bathroomWordsOnly {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bathroomPair {
+    max-width: 40rem;
+    justify-self: end;
+  }
+}
+
+/* --- The strip of photographs ----------------------------------------------------------- */
+
+.gallery {
+  padding-block: var(--spacing-section-sm);
+  border-top: 1px solid var(--color-line);
+}
+
+.galleryHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  margin-bottom: 1.75rem;
+}
+
+/*
+ * One row at one height, each photograph at its own proportions. Where the row is longer than
+ * the window it scrolls sideways inside itself, out to both edges; the links take focus, which
+ * scrolls them into view.
+ */
+.strip {
+  --row: clamp(9rem, 22vw, 13rem);
+  display: flex;
+  gap: 0.75rem;
+  margin: 0 calc(-1 * var(--spacing-gutter));
+  padding: 0.375rem var(--spacing-gutter) 0.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.stripItem {
+  flex: none;
+  width: calc(var(--ratio) * var(--row));
+}
+
+/* Positioned, so the hidden "View larger" label stays inside the row and cannot widen the page. */
+.stripThumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  cursor: zoom-in;
+}
+
+.stripThumb img {
+  transition: transform var(--duration-slow) var(--ease-walk);
+}
+
+@media (hover: hover) {
+  .stripThumb:hover img {
+    transform: scale(1.03);
+  }
+}
+
+.stripCaption {
+  margin-top: 0.5rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* --- What the room has ------------------------------------------------------------------ */
+
+.details {
+  padding-block: var(--spacing-section-sm) var(--spacing-section);
+  border-top: 1px solid var(--color-line);
+}
+
+.detailsInner {
+  display: grid;
+  gap: 2.5rem clamp(2rem, 1rem + 4vw, 5rem);
+}
+
+.about {
+  display: grid;
+  gap: 0.625rem;
+  align-content: start;
+  max-width: 44rem;
+  padding: 1.5rem 1.75rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-sunken);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.aboutTitle {
+  color: var(--color-ink);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+@media (width >= 56rem) {
+  .detailsInner {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .about {
+    grid-column: 2;
+  }
+}
+
+/* --- Enquire ---------------------------------------------------------------------------- */
+
+.enquireActions {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.enquirePhones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enquirePhone {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-block: 0.625rem;
+  color: var(--color-ink);
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+}
+
+.enquirePhone:hover {
+  color: var(--color-accent);
+  text-decoration-color: currentColor;
+}
+
+.enquirePhoneLabel {
+  color: var(--color-ink-subtle);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+@media (width >= 64rem) {
+  .enquireActions {
+    justify-items: end;
+  }
+
+  .enquirePhones {
+    justify-content: flex-end;
+  }
+}
+
+/* --- Onward ----------------------------------------------------------------------------- */
+
+.onward {
+  padding-block: var(--spacing-section-sm) var(--spacing-section);
+  border-top: 1px solid var(--color-line);
+}
+
+.onwardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: clamp(2rem, 1.5rem + 2vw, 3rem);
+}
+
+.onwardBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+}
+
+.onwardBack:hover {
+  color: var(--color-accent-strong);
+  text-decoration-color: currentColor;
+}
+
+.onwardBack svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.onwardDoors {
+  display: grid;
+  gap: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onwardDoors > li {
+  display: flex;
+  min-width: 0;
+}
+
+@media (width >= 48rem) {
+  .onwardDoors {
+    grid-template-columns: repeat(2, minmax(0, 26rem));
+  }
+}
+
+/* --- Skip past the film ----------------------------------------------------------------- */
+
+.skip {
+  position: absolute;
+  top: calc(var(--spacing-header) + 0.75rem);
+  left: 0.75rem;
+  z-index: var(--z-sticky);
+  padding: 0.75rem 1.25rem;
+  border-radius: 9999px;
+  background-color: var(--color-bamboo-300);
+  color: var(--color-forest-950);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-decoration: none;
+  transform: translateY(-400%);
+}
+
+.skip:focus {
+  transform: none;
+}

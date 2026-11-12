@@ -63,7 +63,13 @@ export interface ActionContext {
 export type ActionOutcome =
   | { kind: 'saved'; message: string }
   | { kind: 'redirect'; to: string; message?: string; tone: FlashTone }
-  | { kind: 'refused'; message: string; fieldErrors?: FieldErrors; details?: string[]; code?: string };
+  | {
+      kind: 'refused';
+      message: string;
+      fieldErrors?: FieldErrors;
+      details?: string[];
+      code?: string;
+    };
 
 /** The change was made and the person stays on the page: show `message` above the form. */
 export function saved(message: string): ActionOutcome {
@@ -75,7 +81,11 @@ export function saved(message: string): ActionOutcome {
  * booking's page, the list). `message` is shown there once. `to` must be a
  * dashboard path; anything else leads to Today.
  */
-export function savedAndGo(to: string, message?: string, tone: FlashTone = 'success'): ActionOutcome {
+export function savedAndGo(
+  to: string,
+  message?: string,
+  tone: FlashTone = 'success',
+): ActionOutcome {
   return { kind: 'redirect', to, message, tone };
 }
 

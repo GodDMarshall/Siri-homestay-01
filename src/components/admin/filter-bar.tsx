@@ -100,9 +100,9 @@ export interface FilterTabsProps {
 export function FilterTabs({ label, tabs, className }: FilterTabsProps) {
   return (
     <nav aria-label={label} className={className}>
-      <ul className="-mx-1 flex gap-1 overflow-x-auto px-1 py-1">
+      <ul className="flex flex-wrap gap-2">
         {tabs.map((tab) => (
-          <li key={tab.key} className="flex-none">
+          <li key={tab.key}>
             <Link
               href={tab.href}
               aria-current={tab.current ? 'true' : undefined}

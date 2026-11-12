@@ -83,9 +83,7 @@ function Drawing({ layout, title, summary, className }: DrawingProps) {
           fontSize={label.fontSize}
           textAnchor={label.anchor}
           transform={
-            label.rotate
-              ? `rotate(${label.rotate} ${label.pivot.x} ${label.pivot.y})`
-              : undefined
+            label.rotate ? `rotate(${label.rotate} ${label.pivot.x} ${label.pivot.y})` : undefined
           }
         >
           {label.lines.map((line, index) => (

@@ -10,6 +10,17 @@ import { isValidDate, type CalendarDate } from '@/lib/dates';
 /** What a page receives as `await searchParams`. */
 export type SearchParams = Record<string, string | string[] | undefined>;
 
+/** The props of a list page: `export default async function Page({ searchParams }: ListPageProps)`. */
+export interface ListPageProps {
+  searchParams: Promise<SearchParams>;
+}
+
+/** The props of a page in a folder named `[id]`: one record, by its id. */
+export interface RecordPageProps {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The first value of a parameter, trimmed; undefined when it is absent or empty. */
@@ -165,7 +176,8 @@ export function pageHrefBuilder(
   filters: Record<string, QueryValue>,
   pageParam = 'page',
 ): (page: number) => string {
-  return (page) => hrefWithQuery(pathname, { ...filters, [pageParam]: page > 1 ? page : undefined });
+  return (page) =>
+    hrefWithQuery(pathname, { ...filters, [pageParam]: page > 1 ? page : undefined });
 }
 
 /** "Showing 26 to 50 of 132", "Showing all 7", "Nothing to show". */

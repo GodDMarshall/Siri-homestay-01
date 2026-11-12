@@ -21,7 +21,12 @@ const ASPECT_CLASS = { '3/2': 'aspect-[3/2]', '4/3': 'aspect-[4/3]' } as const;
 export function PhotoSet({ ids, caption, sizes, aspect = '3/2', className }: PhotoSetProps) {
   return (
     <figure className={clsx('site-figure', className)}>
-      <div className={clsx('grid gap-3 sm:gap-4', ids.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
+      <div
+        className={clsx(
+          'grid gap-3 sm:gap-4',
+          ids.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2',
+        )}
+      >
         {ids.map((id) => (
           <Photo
             key={id}

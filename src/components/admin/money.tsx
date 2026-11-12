@@ -12,7 +12,12 @@ export interface MoneyProps {
 }
 
 /** An amount in rupees with Indian digit grouping: "Rs 1,20,000". Figures align in columns. */
-export function Money({ amountMinor, currency = 'INR', empty = 'Not recorded', className }: MoneyProps) {
+export function Money({
+  amountMinor,
+  currency = 'INR',
+  empty = 'Not recorded',
+  className,
+}: MoneyProps) {
   if (amountMinor === null || amountMinor === undefined) {
     return <span className={clsx('text-ink-subtle', className)}>{empty}</span>;
   }

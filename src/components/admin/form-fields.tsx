@@ -36,7 +36,8 @@ function useBoundField(name: string) {
 }
 
 export interface TextFieldProps
-  extends BoundFieldProps,
+  extends
+    BoundFieldProps,
     Omit<ComponentProps<'input'>, 'name' | 'id' | 'defaultValue' | 'value' | 'className'> {
   /** The record's current value; what was typed replaces it after a refusal. */
   defaultValue?: string | null;
@@ -70,7 +71,8 @@ export function TextField({
 }
 
 export interface TextAreaFieldProps
-  extends BoundFieldProps,
+  extends
+    BoundFieldProps,
     Omit<ComponentProps<'textarea'>, 'name' | 'id' | 'defaultValue' | 'value' | 'className'> {
   defaultValue?: string | null;
 }
@@ -103,7 +105,8 @@ export function TextAreaField({
 }
 
 export interface SelectFieldProps
-  extends BoundFieldProps,
+  extends
+    BoundFieldProps,
     Omit<ComponentProps<'select'>, 'name' | 'id' | 'defaultValue' | 'value' | 'className'> {
   defaultValue?: string | null;
   /** `<option>` elements. */
@@ -123,6 +126,7 @@ export function SelectField({
   ...select
 }: SelectFieldProps) {
   const { state, id, error } = useBoundField(name);
+  const value = valueOf(state, name, defaultValue ?? '');
   return (
     <Field
       label={label}
@@ -133,7 +137,10 @@ export function SelectField({
       id={id}
       className={className}
     >
-      <Select {...select} name={name} defaultValue={valueOf(state, name, defaultValue ?? '')}>
+      {/* When React resets a form after its action, a select goes back to the choice it was
+          first drawn with, not to its new defaultValue. A key makes it start again from the
+          choice that was posted. */}
+      <Select {...select} key={value} name={name} defaultValue={value}>
         {children}
       </Select>
     </Field>

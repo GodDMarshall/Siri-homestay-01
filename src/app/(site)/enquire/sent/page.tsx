@@ -78,8 +78,8 @@ export default async function EnquirySentPage({ searchParams }: PageProps<'/enqu
               </Card>
             ) : null}
 
-            <section aria-labelledby="sent-next">
-              <Heading level={2} size="sm" id="sent-next" className={styles.asideHeading}>
+            <section>
+              <Heading level={2} size="sm" className={styles.asideHeading}>
                 What happens next
               </Heading>
               <NextSteps steps={STEPS_AFTER_SENDING} />
@@ -102,8 +102,8 @@ export default async function EnquirySentPage({ searchParams }: PageProps<'/enqu
             </p>
           </div>
 
-          <section aria-labelledby="sent-talk">
-            <Heading level={2} size="sm" id="sent-talk" className={styles.asideHeading}>
+          <section>
+            <Heading level={2} size="sm" className={styles.asideHeading}>
               Speak to us sooner
             </Heading>
             <p className={styles.asideText}>
