@@ -53,9 +53,13 @@ export interface DepthRendererOptions {
   steps: number;
   /** Halving steps after the coarse walk. */
   refine: number;
-  /** The context was taken away by the browser; nothing can be drawn until `onRestored`. */
+  /** The shader has compiled: frames can be drawn. */
+  onReady: () => void;
+  /** The shader did not compile or link: this renderer will never draw. */
+  onFailed: () => void;
+  /** The context was taken away by the browser; nothing can be drawn until it is back. */
   onLost: () => void;
-  /** The context is back and empty: every texture must be uploaded again. */
+  /** The context is back and empty: every texture must be uploaded again (`onReady` follows). */
   onRestored: () => void;
 }
 
@@ -72,29 +76,32 @@ const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
 
 const MOVEMENT_EPSILON = 1e-6;
 
-function compile(gl: Gl, type: number, source: string): WebGLShader | null {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
-}
-
-interface GlResources {
+interface Shaders {
   program: WebGLProgram;
   vertex: WebGLShader;
   fragment: WebGLShader;
   buffer: WebGLBuffer;
+}
+
+interface GlResources extends Shaders {
   uniforms: Record<StageUniform, WebGLUniformLocation | null>;
 }
 
-function build(gl: Gl, steps: number, refine: number): GlResources | null {
-  const vertex = compile(gl, gl.VERTEX_SHADER, STAGE_VERTEX_SHADER);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, stageFragmentShader(steps, refine));
+function deleteShaders(gl: Gl, shaders: Shaders): void {
+  gl.deleteProgram(shaders.program);
+  gl.deleteShader(shaders.vertex);
+  gl.deleteShader(shaders.fragment);
+  gl.deleteBuffer(shaders.buffer);
+}
+
+/**
+ * Hands the two shaders to the driver and asks for the program to be linked, without asking
+ * whether it worked: that question makes the browser wait for the compiler, which can take tens
+ * of milliseconds. `finishProgram` asks it later.
+ */
+function startProgram(gl: Gl, steps: number, refine: number): Shaders | null {
+  const vertex = gl.createShader(gl.VERTEX_SHADER);
+  const fragment = gl.createShader(gl.FRAGMENT_SHADER);
   const program = gl.createProgram();
   const buffer = gl.createBuffer();
   if (!vertex || !fragment || !program || !buffer) {
@@ -104,15 +111,22 @@ function build(gl: Gl, steps: number, refine: number): GlResources | null {
     if (buffer) gl.deleteBuffer(buffer);
     return null;
   }
+  gl.shaderSource(vertex, STAGE_VERTEX_SHADER);
+  gl.compileShader(vertex);
+  gl.shaderSource(fragment, stageFragmentShader(steps, refine));
+  gl.compileShader(fragment);
   gl.attachShader(program, vertex);
   gl.attachShader(program, fragment);
   gl.bindAttribLocation(program, 0, 'a_position');
   gl.linkProgram(program);
+  return { program, vertex, fragment, buffer };
+}
+
+/** Checks the linked program and sets up everything that never changes. Null if it failed. */
+function finishProgram(gl: Gl, shaders: Shaders): GlResources | null {
+  const { program, buffer } = shaders;
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    gl.deleteShader(vertex);
-    gl.deleteShader(fragment);
-    gl.deleteBuffer(buffer);
+    deleteShaders(gl, shaders);
     return null;
   }
 
@@ -132,51 +146,98 @@ function build(gl: Gl, steps: number, refine: number): GlResources | null {
 
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.BLEND);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 
-  return { program, vertex, fragment, buffer, uniforms };
+  return { ...shaders, uniforms };
+}
+
+/** How often a compile running in the background is checked. */
+const COMPILE_POLL_MS = 24;
+
+interface ParallelCompile {
+  COMPLETION_STATUS_KHR: number;
+}
+
+function isParallelCompile(value: unknown): value is ParallelCompile {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'COMPLETION_STATUS_KHR' in value &&
+    typeof value.COMPLETION_STATUS_KHR === 'number'
+  );
 }
 
 export class DepthRenderer {
   readonly canvas: HTMLCanvasElement;
   private readonly gl: Gl;
   private readonly options: DepthRendererOptions;
-  private resources: GlResources | null;
+  /** Shaders handed to the driver and not yet checked. */
+  private compiling: Shaders | null = null;
+  private compileTimer: number | null = null;
+  private resources: GlResources | null = null;
   private readonly textures = new Map<string, WebGLTexture>();
   private lost = false;
   private disposed = false;
 
-  private constructor(
-    canvas: HTMLCanvasElement,
-    gl: Gl,
-    resources: GlResources,
-    options: DepthRendererOptions,
-  ) {
+  private constructor(canvas: HTMLCanvasElement, gl: Gl, options: DepthRendererOptions) {
     this.canvas = canvas;
     this.gl = gl;
-    this.resources = resources;
     this.options = options;
     canvas.addEventListener('webglcontextlost', this.handleLost);
     canvas.addEventListener('webglcontextrestored', this.handleRestored);
   }
 
-  /** Null when the browser will not give a context or the shader does not compile. */
+  /**
+   * Null when the browser will not give a context. Otherwise the renderer is returned at once
+   * and compiles its shader in the background: textures may be uploaded straight away, drawing
+   * starts after `onReady` (or never, after `onFailed`).
+   */
   static create(canvas: HTMLCanvasElement, options: DepthRendererOptions): DepthRenderer | null {
     const gl = openWebglContext(canvas, CONTEXT_ATTRIBUTES);
     if (!gl) return null;
-    const resources = build(gl, options.steps, options.refine);
-    if (!resources) {
-      releaseWebglContext(gl);
+    const renderer = new DepthRenderer(canvas, gl, options);
+    if (!renderer.prepare()) {
+      renderer.dispose();
       return null;
     }
-    return new DepthRenderer(canvas, gl, resources, options);
+    return renderer;
   }
 
-  /** False while the context is lost. */
+  private prepare(): boolean {
+    const { gl, options } = this;
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    this.compiling = startProgram(gl, options.steps, options.refine);
+    if (!this.compiling) return false;
+    const extension: unknown = gl.getExtension('KHR_parallel_shader_compile');
+    const parallel = isParallelCompile(extension) ? extension : null;
+    const check = () => {
+      this.compileTimer = null;
+      const shaders = this.compiling;
+      if (!shaders || this.disposed || this.lost) return;
+      if (parallel && !gl.getProgramParameter(shaders.program, parallel.COMPLETION_STATUS_KHR)) {
+        this.compileTimer = window.setTimeout(check, COMPILE_POLL_MS);
+        return;
+      }
+      this.compiling = null;
+      this.resources = finishProgram(gl, shaders);
+      if (this.resources) options.onReady();
+      else options.onFailed();
+    };
+    // Even without the extension the check waits a turn, so creating a stage never blocks the
+    // event that caused it.
+    this.compileTimer = window.setTimeout(check, 0);
+    return true;
+  }
+
+  /** True once textures can be uploaded (the context exists and is not lost). */
+  get alive(): boolean {
+    return !this.lost && !this.disposed;
+  }
+
+  /** True once a frame can be drawn: the context is there and the shader has compiled. */
   get usable(): boolean {
-    return !this.lost && !this.disposed && this.resources !== null;
+    return this.alive && this.resources !== null;
   }
 
   get maxTextureSize(): number {
@@ -189,7 +250,7 @@ export class DepthRenderer {
   }
 
   private store(key: string, write: (gl: Gl) => void): boolean {
-    if (!this.usable) return false;
+    if (!this.alive) return false;
     const { gl } = this;
     const texture = this.textures.get(key) ?? gl.createTexture();
     if (!texture) return false;
@@ -307,20 +368,18 @@ export class DepthRenderer {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.compileTimer !== null) window.clearTimeout(this.compileTimer);
     this.canvas.removeEventListener('webglcontextlost', this.handleLost);
     this.canvas.removeEventListener('webglcontextrestored', this.handleRestored);
-    const { gl, resources } = this;
+    const { gl } = this;
     if (!this.lost) {
       for (const texture of this.textures.values()) gl.deleteTexture(texture);
-      if (resources) {
-        gl.deleteBuffer(resources.buffer);
-        gl.deleteProgram(resources.program);
-        gl.deleteShader(resources.vertex);
-        gl.deleteShader(resources.fragment);
-      }
+      if (this.resources) deleteShaders(gl, this.resources);
+      if (this.compiling) deleteShaders(gl, this.compiling);
     }
     this.textures.clear();
     this.resources = null;
+    this.compiling = null;
     releaseWebglContext(gl);
   }
 
@@ -328,15 +387,19 @@ export class DepthRenderer {
     // Without preventDefault the browser never restores the context.
     event.preventDefault();
     this.lost = true;
+    if (this.compileTimer !== null) window.clearTimeout(this.compileTimer);
+    this.compileTimer = null;
     this.textures.clear();
     this.resources = null;
+    this.compiling = null;
     this.options.onLost();
   };
 
   private readonly handleRestored = (): void => {
     if (this.disposed) return;
-    this.resources = build(this.gl, this.options.steps, this.options.refine);
-    this.lost = this.resources === null;
-    if (!this.lost) this.options.onRestored();
+    // Everything that lived in the old context is gone: start again from the shaders.
+    this.lost = false;
+    if (this.prepare()) this.options.onRestored();
+    else this.options.onFailed();
   };
 }

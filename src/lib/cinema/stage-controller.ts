@@ -102,8 +102,31 @@ interface FrameTextures {
 const RESIZE_DEBOUNCE_MS = 150;
 /** A stage this long out of reach gives its context back. */
 const RELEASE_DELAY_MS = 1500;
+/** A stage that is near but not yet on screen opens its context once scrolling has paused this long. */
+const SCROLL_QUIET_MS = 160;
+const SCROLL_POLL_MS = 100;
 const NEAR_MARGIN = '75% 0px 75% 0px';
 const SIGNATURE_LENGTH = 28;
+
+// Opening a WebGL context and compiling a shader block the main thread for a moment (a few
+// milliseconds on a GPU, far longer on a software renderer). A stage that is only approaching the
+// screen therefore waits for a pause in scrolling before it does so.
+let lastScrollAt = 0;
+let scrollWatchers = 0;
+
+function noteScroll(): void {
+  lastScrollAt = performance.now();
+}
+
+function watchScroll(on: boolean): void {
+  scrollWatchers += on ? 1 : -1;
+  if (on && scrollWatchers === 1) {
+    lastScrollAt = performance.now();
+    window.addEventListener('scroll', noteScroll, { passive: true });
+  } else if (!on && scrollWatchers === 0) {
+    window.removeEventListener('scroll', noteScroll);
+  }
+}
 
 export class StageController {
   private readonly elements: StageElements;
@@ -129,6 +152,7 @@ export class StageController {
   private stopLook: (() => void) | null = null;
   private resizeTimer: number | null = null;
   private releaseTimer: number | null = null;
+  private openTimer: number | null = null;
   private driftStart: number | null = null;
   private driftDone = false;
   private grainSeed = 0;
@@ -210,6 +234,7 @@ export class StageController {
     this.resizeObserver.disconnect();
     if (this.resizeTimer !== null) window.clearTimeout(this.resizeTimer);
     if (this.releaseTimer !== null) window.clearTimeout(this.releaseTimer);
+    this.cancelOpen();
     this.stopFrame?.();
     this.stopFrame = null;
     this.stopLook?.();
@@ -238,8 +263,9 @@ export class StageController {
       this.releaseTimer = null;
     }
     if (near) {
-      this.ensureRenderer();
+      this.openWhenQuiet();
     } else {
+      this.cancelOpen();
       // Textures and the context are given back once the stage has stayed out of reach.
       this.releaseTimer = window.setTimeout(() => {
         this.releaseTimer = null;
@@ -252,7 +278,9 @@ export class StageController {
     if (visible === this.visible) return;
     this.visible = visible;
     if (visible) {
-      // A stage that lost its context to a busier one asks again when it comes back.
+      // On screen: the context is needed now. (This is also where a stage that lost its context
+      // to a busier one asks again.)
+      this.cancelOpen();
       this.ensureRenderer();
       touchContext(this.holder);
       if (this.config.parallax && !this.stopLook) {
@@ -308,6 +336,32 @@ export class StageController {
   // -------------------------------------------------------------------------------------------
   // WebGL context and textures.
 
+  /** Opens the context at the next pause in scrolling, or at once if the stage is on screen. */
+  private openWhenQuiet(): void {
+    if (this.renderer || this.glFailed || !this.config.webgl || this.openTimer !== null) return;
+    if (this.visible) {
+      this.ensureRenderer();
+      return;
+    }
+    watchScroll(true);
+    const check = () => {
+      if (performance.now() - lastScrollAt < SCROLL_QUIET_MS) {
+        this.openTimer = window.setTimeout(check, SCROLL_POLL_MS);
+        return;
+      }
+      this.cancelOpen();
+      this.ensureRenderer();
+    };
+    this.openTimer = window.setTimeout(check, SCROLL_POLL_MS);
+  }
+
+  private cancelOpen(): void {
+    if (this.openTimer === null) return;
+    window.clearTimeout(this.openTimer);
+    this.openTimer = null;
+    watchScroll(false);
+  }
+
   private ensureRenderer(): void {
     if (this.renderer || this.glFailed || this.destroyed || !this.config.webgl) return;
     if (!acquireContext(this.holder, this.limits.maxContexts)) return;
@@ -317,6 +371,12 @@ export class StageController {
     const renderer = DepthRenderer.create(canvas, {
       steps: this.limits.steps,
       refine: this.limits.refine,
+      onReady: () => this.invalidate(),
+      onFailed: () => {
+        // No shader: stay on the photograph for good.
+        this.glFailed = true;
+        this.releaseRenderer();
+      },
       onLost: () => {
         this.forgetTextures();
         this.setGlShown(false);
@@ -328,7 +388,7 @@ export class StageController {
       },
     });
     if (!renderer) {
-      // No context or no shader: stay on the photograph for good.
+      // No context: stay on the photograph for good.
       this.glFailed = true;
       releaseContext(this.holder);
       return;
@@ -372,7 +432,7 @@ export class StageController {
   /** Chooses and loads textures for the photographs on screen now and next. */
   private requestTextures(): void {
     const { renderer } = this;
-    if (!renderer || !renderer.usable || this.width === 0) return;
+    if (!renderer || !renderer.alive || this.width === 0) return;
     const { index } = sequenceAt(this.config.stops, this.config.overlap, this.progress);
     this.textureIndex = index;
     const canvasWidth = this.canvasSize().width;

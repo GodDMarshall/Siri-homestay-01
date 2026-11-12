@@ -62,14 +62,19 @@ siri-homestay/
     proxy.ts             CSP nonce, dashboard redirect               owner: orchestrator
     app/
       layout.tsx, globals.css, not-found.tsx, error.tsx,
-      icon.svg, robots.ts, sitemap.ts, manifest.ts, opengraph-image  owner: design-system
-      (site)/            public pages: layout.tsx + page folders     owner: public pages (see 9)
+      global-error.tsx, icon.svg, apple-icon.tsx, robots.ts,
+      sitemap.ts, manifest.ts, (site)/layout.tsx                     owner: design-system
+      (site)/            public pages: one folder per route          owner: public pages (see 9)
       admin/             dashboard                                   owner: admin
       api/health/route.ts                                            owner: booking-core
+      lab/               style guide and motion lab, development
+                         only (404 in production)                    owner: design-system, cinema
     components/
       ui/                buttons, fields, cards, dialog ...          owner: design-system
       site/              header, footer, nav, photo, json-ld ...     owner: design-system
       cinema/            motion engine                               owner: cinema
+      home/, stay/, explore/   scenes of the cinematic pages         owner: cinema-pages
+      content/           pieces of the reading pages                 owner: content-pages
       booking/           enquiry form pieces                         owner: enquiry
       admin/             dashboard components                        owner: admin
     content/             typed site content (no database)
@@ -83,7 +88,10 @@ siri-homestay/
                          home.ts to photographs                      owner: cinema-pages
     lib/
       env.ts, db.ts      exist                                       owner: orchestrator
+      audit.ts           recordAudit, Actor                          owner: booking-core
       dates.ts           calendar-date helpers                       owner: booking-core
+      enquiry/           form schema, server action, throttling      owner: enquiry
+      admin/             dashboard action helpers, list queries      owner: admin
       booking/           domain services                             owner: booking-core
       channels/          OTA boundaries                              owner: booking-core
       auth/              password, session, guards                   owner: booking-core
@@ -213,8 +221,11 @@ password once, or accepts `--password`).
   and the `ChannelAdapter` interface (`pullReservations`, `pushAvailability`, `pullBlockedDates`,
   each optional and each taking a listing reference).
 - `availability-provider.ts`: `AvailabilityProvider` interface and `LocalInventoryProvider`, the
-  only implementation, reading `stay_allocations`. The enquiry form, the public hint and the
-  dashboard calendar all go through this interface.
+  only implementation, reading `stay_allocations`. Anything shown to the public (the optional
+  availability hint on the enquiry form) asks through this interface: it is the seam Phase 2
+  extends, and it carries counts and dates only, never guest names. The dashboard uses the booking
+  core's own detailed reads (`getCalendar`, `getUnitAvailability`), which name the guest or the
+  reason behind each held night. Both read the same single table.
 - `calendar-sync.ts`: `CalendarSyncService` interface (import a remote calendar into
   `external_hold` allocations; export ours). `ical.ts`: a pure RFC 5545 serialiser and parser for
   date-only events, unit-tested. No route serves it and nothing fetches a URL in Phase 1.
@@ -304,8 +315,10 @@ Three tiers, chosen once on the client by `MotionProvider`:
 - **full**: desktop-class device, WebGL available, no reduced-motion preference.
 - **lite**: touch device or small viewport or low memory: smaller textures, shorter pinned
   sections, no pointer parallax; tilt (device orientation) only after a tap grants it.
-- **still**: `prefers-reduced-motion`, the visitor's own "Reduce motion" switch (persisted), or
-  no WebGL: photographs are static, scenes are ordinary sections, transitions are a short fade.
+- **still**: `prefers-reduced-motion`, the visitor's own "Reduce motion" switch, or no WebGL:
+  photographs are static, scenes are ordinary sections, transitions are a short fade. The switch
+  is remembered in the cookie `sh_motion` (value `reduce`, one year, no identifier) so the server
+  can render the still layout at once; the privacy page names it.
 
 Building blocks (owner: cinema):
 
@@ -356,6 +369,15 @@ Environment variables are read only in `src/lib/env.ts` (see `.env.example`).
 | `npm run admin:create`                                   | Create or reset a dashboard user                                             |
 | `npm run media:build`                                    | Rebuild web images and the manifest from `assets-src`                        |
 | `npm run lint`, `typecheck`, `test`, `test:e2e`, `check` | Quality gates                                                                |
+| `npm run db:start`, `npm run db:prepare -- --name x`     | Local PostgreSQL on its own; an extra named database with base data          |
+| `npm run e2e:server`                                     | What `test:e2e` starts: throw-away database, production build, `next start`  |
 
 Ports: local database 54341; database tests 54342 (override with `TEST_DB_PORT`); end-to-end
-database 54343 and app 3200. Agents get their own ports in their briefs.
+database 54343 and app 3210. Agents get their own ports in their briefs.
+
+A script that imports anything under `src/lib` marked `server-only` (the booking core, `db.ts`,
+`audit.ts`) must be started as `tsx --conditions=react-server <script>`; plain `tsx` stops at the
+marker. `db:prepare` and `e2e:server` do this.
+
+In development open the site at `http://localhost:<port>`. `127.0.0.1` is allowed too; any other
+address (a phone on the same network) must be listed in `DEV_ORIGINS`.
