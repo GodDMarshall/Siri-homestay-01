@@ -84,7 +84,10 @@ If a field is added to the form, change that notice in the same piece of work.
    (`useActionState`); without, the same form is an ordinary POST to the same address and the
    server renders the page again with what the action returned. One code path, two transports.
 3. `sendEnquiry` reads the fields by name (`readEnquiryForm`) and checks them
-   (`parseEnquiryForm`). Every problem is reported at once. Numbers become numbers here.
+   (`parseEnquiryForm`). Every answer that is badly formed is reported at once, together with a
+   check-in date in the past, so nobody sends the form twice to learn what is wrong. Numbers
+   become numbers here. A form with such mistakes goes back to the visitor from this step:
+   nothing below runs for it.
 4. `submitEnquiry` then, in this order:
    1. runs the two robot checks (section 4);
    2. counts the enquiry against the rate limits (section 5);
@@ -94,8 +97,8 @@ If a field is added to the form, change that notice in the same piece of work.
       and longest stay, the largest group, no more villas than are in service;
    4. queues the two notices in the same transaction (`queueEnquiryNotifications`), inside a
       savepoint: if queueing fails, the enquiry is still saved and the fault is logged;
-   5. commits. The enquiry, its guest, its audit entries and its notices exist together or not
-      at all.
+   5. commits. The enquiry, its guest, its audit entries and (unless queueing them failed) its
+      notices are saved together or not at all.
 5. The action schedules `dispatchPendingNotifications()` with `after()`, so the emails go out
    once the response has left, and redirects to `/enquire/sent?ref=SH-…`.
 
@@ -110,7 +113,8 @@ Two quiet checks, no puzzle for the guest (`src/lib/enquiry/spam-guard.ts`):
   screen by the style sheet, out of the tab order, hidden from screen readers). Anything in it
   means a program filled the form.
 - **Minimum fill time.** The page carries a token saying when the form was first shown. A form
-  that comes back in under **3 seconds** was not typed by a person.
+  that comes back in under **3 seconds** was almost certainly not typed by a person. It is handed
+  back to be sent once more, never quietly dropped.
 
 The token is `v1.<time>.<random>.<signature>`: a time and a random value, nothing about the
 visitor. It is signed with HMAC-SHA-256 under a key derived from `SESSION_SECRET`, so it cannot
@@ -119,16 +123,20 @@ for long. It is not single-use: within those four hours the rate limits are what
 
 | What arrives                                          | What happens                                                                                                                                                            |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Honeypot filled, or the form came back in under 3 s   | **Discarded.** Nothing is saved or counted. The sender is redirected to the confirmation page, with a reference that belongs to no enquiry, exactly as a guest would be |
+| Honeypot filled                                       | **Discarded.** Nothing is saved or counted. The sender is redirected to the confirmation page, with a reference that belongs to no enquiry, exactly as a guest would be |
+| The form came back in under 3 s                       | Nothing is saved. The form comes back with every answer kept and asks to be sent once more. By then the token is old enough, so a person only presses Send again        |
 | Token older than 4 hours                              | Treated as a guest who left the page open: nothing is saved, the form comes back with every answer and a new token, and asks to be sent once more                       |
 | Token missing, altered, or signed with another secret | The same as an expired one. (A deployment that changes `SESSION_SECRET` does this to forms already open.)                                                               |
 
 The new token given to someone who is asked to send again is dated three seconds back, so that
 pressing Send at once is not mistaken for a robot.
 
-The price of answering robots with a quiet "sent": a person who really does send the form within
-three seconds of opening it would see the confirmation page although nothing was saved. No
-browser fills in the two dates and the consent box by itself, so this needs a script.
+Both checks run on a form that has passed validation. A form with mistakes gets its messages
+back whoever sent it, and keeps the token it came with.
+
+Only the honeypot is answered with a quiet "sent", because no person can fill a field they cannot
+see. A form that merely arrives too fast is handed back instead: a guest is never shown the
+confirmation page when nothing was saved.
 
 ## 5. Rate limits
 
@@ -156,17 +164,17 @@ change a number, change the rule in `throttle.ts` and the matching expectation i
 
 ## 6. What the guest sees in each case
 
-| Case                                                     | What they see                                                                                                                                                                                                                                        |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The enquiry is saved                                     | `/enquire/sent?ref=SH-…`: "We have your enquiry", the reference, what happens next, the phone numbers. No personal details are on that page, and it is kept out of search results                                                                    |
-| One or more answers are wrong                            | The same page, every answer kept. A summary at the top takes the focus, says how many answers need attention and links to each; each message also sits under its field and is tied to it (`aria-describedby`, `aria-invalid`)                        |
-| The property's settings do not allow the stay            | The same, with the booking core's own sentence under the field, for example "The shortest stay is 2 nights. Choose a later check-out."                                                                                                               |
-| The page had been open for more than four hours          | "Please send your enquiry once more", every answer kept                                                                                                                                                                                              |
-| The address has sent six enquiries this hour             | "We cannot take another enquiry just now": the minutes until it can be sent again, the phone numbers as links, every answer kept                                                                                                                     |
-| The site-wide limit is reached                           | The same message without the words about their connection                                                                                                                                                                                            |
-| The database does not answer                             | "Your enquiry has not been saved": said plainly, every answer kept, the phone numbers, and a button that opens the guest's email program with a message to the homestay already written from their answers (`enquiryMailtoHref`), so nothing is lost |
-| A production server was started without `SESSION_SECRET` | The page shows "The enquiry form is not available at the moment" with the phone numbers and the email address in place of the form, and one line is written to the server log                                                                        |
-| JavaScript is off                                        | Everything above, as full page loads. The browser's own date pickers and number fields are used; the nights line and the hint are the only things missing                                                                                            |
+| Case                                                     | What they see                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The enquiry is saved                                     | `/enquire/sent?ref=SH-…`: "We have your enquiry", the reference, what happens next, the phone numbers. No personal details are on that page, and it is kept out of search results                                                                                                                     |
+| One or more answers are wrong                            | The same page, every answer kept. A summary at the top takes the focus, says how many answers need attention and links to each; each message also sits under its field and is tied to it (`aria-describedby`, `aria-invalid`)                                                                         |
+| The property's settings do not allow the stay            | The same, with the booking core's own sentence under the field, for example "The shortest stay is 2 nights. Choose a later check-out."                                                                                                                                                                |
+| The page had been open for more than four hours          | "Please send your enquiry once more", every answer kept                                                                                                                                                                                                                                               |
+| The address has sent six enquiries this hour             | "We cannot take another enquiry just now": the minutes until it can be sent again, the phone numbers as links, every answer kept                                                                                                                                                                      |
+| The site-wide limit is reached                           | The same message without the words about their connection                                                                                                                                                                                                                                             |
+| The database does not answer                             | "Your enquiry has not been saved": said plainly, every answer kept, the phone numbers, and a button that opens the guest's email program with a message to the homestay already written from their answers (`enquiryMailtoHref`), so nothing is lost                                                  |
+| A production server was started without `SESSION_SECRET` | The page shows "The enquiry form is not available at the moment" with the phone numbers and the email address in place of the form, and one line is written to the server log                                                                                                                         |
+| JavaScript is off                                        | Everything above, as full page loads, with the browser's own date pickers and number fields. Four conveniences need JavaScript: check-out following check-in, the nights line changing as the dates change, a message leaving its field as soon as the answer is corrected, and the availability hint |
 
 The confirmation page shows a reference only when the value in the address has the shape of an
 enquiry reference (`SH-` and six characters of the reference alphabet). Anything else is not

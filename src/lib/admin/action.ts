@@ -1,4 +1,5 @@
 import 'server-only';
+import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import type { z } from 'zod';
@@ -30,7 +31,8 @@ import {
 //      and the request, never from the form;
 //   4. validation of the form with the action's Zod schema;
 //   5. the confirmation step of a hard-to-undo action;
-//   6. the handler, with the booking core's refusals turned into a form state;
+//   6. the handler, with the booking core's refusals turned into a form state,
+//      and any other failure logged and reported on the form without its details;
 //   7. after a success, a fresh render of the dashboard, and either a message
 //      on the page or a redirect with a message that survives it.
 //
@@ -122,6 +124,18 @@ export const CONFIRM_FIELD = 'confirmed';
 const VALIDATION_MESSAGE =
   'Nothing was saved yet. Please check the details marked below and try again.';
 
+/** Six characters that are easy to read out: no 0, O, 1, I or L. */
+function faultReference(): string {
+  const alphabet = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+  let reference = '';
+  for (const byte of randomBytes(6)) reference += alphabet[byte % alphabet.length];
+  return reference;
+}
+
+function faultMessage(reference: string): string {
+  return `Something went wrong on the website's side, and this may not have been saved. Check what is recorded before you try again. If it keeps happening, tell whoever looks after the website and give them this reference: ${reference}.`;
+}
+
 /**
  * Makes a Server Action for a dashboard form. `schema` validates the posted
  * fields (build it from src/lib/admin/fields.ts); `handler` receives the parsed
@@ -129,7 +143,9 @@ const VALIDATION_MESSAGE =
  *
  * The handler returns `saved(...)`, `savedAndGo(...)` or `refused(...)`. It may
  * throw the booking core's typed errors: each becomes a clear message on the
- * form. Anything else it throws is a fault and reaches the error screen.
+ * form. Anything else it throws is a fault: it is written to the server log with
+ * a short reference, and the form says that something went wrong and shows that
+ * reference (state code `fault`).
  */
 export function adminAction<Schema extends z.ZodType>(
   schema: Schema,
@@ -184,7 +200,15 @@ export function adminAction<Schema extends z.ZodType>(
         const description = describeBookingError(error);
         return failureState(description.message, { ...description, values });
       }
-      throw error;
+      // A fault, not an answer. It is logged with a reference the person can
+      // quote, and reported on the form: that works with and without
+      // JavaScript, and keeps what was typed. Nothing of the error itself is
+      // sent to the browser.
+      const reference = faultReference();
+      console.error(`[dashboard] An action failed. Reference ${reference}.`, error);
+      // Part of the work may have been saved before the fault: show what is recorded.
+      revalidatePath(DASHBOARD_HOME, 'layout');
+      return failureState(faultMessage(reference), { values, code: 'fault' });
     }
 
     if (outcome.kind === 'refused') {

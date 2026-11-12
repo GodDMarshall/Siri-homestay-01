@@ -224,6 +224,13 @@
   font-size: min(var(--text-3xl), 9vh);
 }
 
+/* On a wide screen the words can reach the middle: the cue stands clear of them, at the right. */
+.heroStage .heroCue {
+  left: auto;
+  right: var(--spacing-gutter);
+  margin-left: 0;
+}
+
 /*
  * Arriving through a doorway: the overlay hands over to the bare photograph, and the title and
  * its shade come in only as the overlay lets go (hero-settle.tsx sets the attribute).
@@ -352,6 +359,12 @@
     font-size: min(var(--text-3xl), 5.2svh);
   }
 
+  .heroStage .heroCue {
+    left: 50%;
+    right: auto;
+    margin-left: -3rem;
+  }
+
   .heroBeat .beatText {
     font-size: clamp(0.9375rem, 2.3svh, 1.125rem);
   }
@@ -456,6 +469,16 @@
   margin: 0;
 }
 
+.doorwayWords {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.doorwayWords > :first-child {
+  margin-bottom: 1rem;
+}
+
 .doorwayPhoto {
   aspect-ratio: 4 / 5;
   border-radius: var(--radius-xs);
@@ -467,7 +490,7 @@
 
 @media (width >= 56rem) {
   .doorwayInner {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
 }
 
@@ -822,6 +845,10 @@
   align-items: center;
 }
 
+.bathroomWords {
+  min-width: 0;
+}
+
 .bathroomPhotos {
   display: grid;
   gap: 1.5rem 1rem;
@@ -923,6 +950,16 @@
 .detailsInner {
   display: grid;
   gap: 2.5rem clamp(2rem, 1rem + 4vw, 5rem);
+}
+
+.detailsIntro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.detailsIntro > :first-child {
+  margin-bottom: 1rem;
 }
 
 .about {
@@ -1063,9 +1100,10 @@
   min-width: 0;
 }
 
-@media (width >= 48rem) {
+@media (width >= 56rem) {
   .onwardDoors {
-    grid-template-columns: repeat(2, minmax(0, 26rem));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(2.5rem, 6vw, 6rem);
   }
 }
 

@@ -283,6 +283,7 @@
   font-size: var(--text-sm);
   font-weight: 550;
   text-align: left;
+  white-space: nowrap;
   transition:
     background-color var(--duration-quick) var(--ease-walk),
     color var(--duration-quick) var(--ease-walk);

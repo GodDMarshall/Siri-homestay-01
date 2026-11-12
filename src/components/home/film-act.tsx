@@ -7,12 +7,13 @@ import { ScrollScene } from '@/components/cinema/scroll-scene';
 import { Photo } from '@/components/site/photo';
 import { getHomeScene, type HomeSceneId } from '@/content/home';
 import { getMedia } from '@/content/media';
-import type {
-  FilmAct as FilmActSpec,
-  FilmBeat,
-  FilmFrame,
-  StillLayout,
-  StillPlate,
+import {
+  uprightScreen,
+  type FilmAct as FilmActSpec,
+  type FilmBeat,
+  type FilmFrame,
+  type StillLayout,
+  type StillPlate,
 } from '@/content/scenes';
 import { FilmStage } from './film-stage';
 import styles from './home.module.css';
@@ -39,6 +40,7 @@ type RangeStyle = CSSProperties &
     '--from-upright'?: number;
     '--to-upright'?: number;
     '--bar'?: number;
+    '--screen-share'?: number;
   };
 
 /** A caption that is there from the start skips its arrival: the value puts it before any scroll. */
@@ -102,8 +104,7 @@ export interface FilmActProps {
   aside?: Partial<Record<HomeSceneId, ReactNode>>;
 }
 
-type ActStyle = CSSProperties &
-  Record<'--shade-from' | '--shade-to' | '--shade-a' | '--shade-b', number>;
+type FilmStyle = CSSProperties & Record<'--screen-share', number>;
 
 /**
  * One act of the film: a picture that stays on the screen while the visitor scrolls and words
@@ -120,12 +121,7 @@ type ActStyle = CSSProperties &
 export function FilmAct({ act, opening = false, next, after, aside }: FilmActProps) {
   const pinned = act.length.full > 1;
   const firstScene = getHomeScene(act.beats[0]?.scene ?? 'arrival');
-  const style: ActStyle = {
-    '--shade-from': act.shade.from,
-    '--shade-to': act.shade.to,
-    '--shade-a': act.shade.strength,
-    '--shade-b': act.shade.strengthTo,
-  };
+  const style: FilmStyle = { '--screen-share': uprightScreen.pictureShare };
 
   return (
     <ScrollScene
@@ -189,6 +185,7 @@ export function FilmAct({ act, opening = false, next, after, aside }: FilmActPro
           '--to-upright': toValue(beat.upright.to),
           // The words stand clear of the lower bar.
           '--bar': act.letterbox?.rest ?? 0,
+          '--screen-share': uprightScreen.pictureShare,
         };
         return (
           <div

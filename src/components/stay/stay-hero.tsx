@@ -28,7 +28,7 @@ export function StayHero({ eyebrow, title, lead, breadcrumbs }: StayHeroProps) {
         <div className={styles.heroFrame}>
           <DepthStage
             id={HERO_PHOTO}
-            sizes="100vw"
+            sizes="(max-aspect-ratio: 1/1) 90vw, 92vw"
             priority
             drift={{ zoom: 1.04, push: 0.5, durationMs: 16000 }}
             focalDepth={0.35}

@@ -46,29 +46,8 @@
 /* --- An act of the film ----------------------------------------------------------------- */
 
 .act {
-  /* Height of the picture on an upright screen; the words stand on the ground under it. */
-  --screen-h: 64vh;
-  --screen-h: 64lvh;
-  /*
-   * The shade under words set over a picture: a wash rising from the foot of the frame, deeper
-   * in the corner where the words stand. Wide and soft, so it reads as the light falling off,
-   * not as a pane behind the text.
-   */
-  --shade-wide:
-    radial-gradient(
-      64rem 40rem at 0% 100%,
-      rgb(9 17 13 / 0.74),
-      rgb(9 17 13 / 0.56) 42%,
-      rgb(9 17 13 / 0) 80%
-    ),
-    linear-gradient(
-      to top,
-      rgb(9 17 13 / 0.9) 0%,
-      rgb(9 17 13 / 0.72) 16%,
-      rgb(9 17 13 / 0.44) 32%,
-      rgb(9 17 13 / 0.16) 46%,
-      rgb(9 17 13 / 0) 60%
-    );
+  /* Landing on an act from a link pins it at once: no strip of the section before it. */
+  scroll-margin-top: calc(-1 * (var(--spacing-header) + 1.5rem));
   /* The switch: film values. */
   --still: 0;
   --film-display: block;
@@ -78,6 +57,29 @@
   --beat-inset: auto 0 0 0;
   --beat-z: 6;
   --inner-display: contents;
+}
+
+/*
+ * An act that is not pinned (one screen long) grows with its words instead of clipping them: on
+ * a short screen the invitation is taller than the window. The class is repeated to outrank the
+ * engine's own heights for a scene.
+ */
+.act.actLoose.actLoose {
+  --beat-position: relative;
+  --beat-inset: auto;
+  height: auto;
+  min-height: calc((1 - var(--still)) * 100vh);
+  min-height: calc((1 - var(--still)) * 100lvh);
+}
+
+.actLoose .actStage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: auto;
+  min-height: calc((1 - var(--still)) * 100vh);
+  min-height: calc((1 - var(--still)) * 100lvh);
 }
 
 /* Reached by keyboard at the start of a pinned act: a way past it. */
@@ -142,24 +144,12 @@
   object-position: calc(var(--fx, 0.5) * 100%) calc(var(--fy, 0.5) * 100%) !important;
 }
 
-/*
- * The shade under the words: deliberate, wide and soft, rising from the foot of the picture. Its
- * strength follows the scroll between the two values of the scene data (a day photograph needs
- * more of it than a night one).
- */
+/* A light wash at the foot of the picture, there whether or not words are showing. */
 .shade {
   position: absolute;
   inset: 0;
   z-index: 3;
-  background-image: var(--shade-wide);
-  opacity: calc(
-    var(--shade-a, 1) + (var(--shade-b, 1) - var(--shade-a, 1)) *
-      clamp(
-        0,
-        (var(--p, 0) - var(--shade-from, 0)) / max(0.001, var(--shade-to, 1) - var(--shade-from, 0)),
-        1
-      )
-  );
+  background-image: linear-gradient(to top, rgb(9 17 13 / 0.5), rgb(9 17 13 / 0) 28%);
   pointer-events: none;
 }
 
@@ -179,17 +169,17 @@
   --show: min(var(--t-in), var(--t-out));
   --on: clamp(0, var(--show) * 100000, 1);
   --film: calc(1 - var(--still));
+  /* Clear of the lower bar and, on a phone, of the browser's own bar. */
+  --foot: calc(var(--bar, 0) * 100vh + clamp(1.5rem, 5.5vh, 3.75rem));
+  --foot: calc(var(--bar, 0) * 100lvh + clamp(1.5rem, 5.5vh, 3.75rem) + 100lvh - 100svh);
   position: var(--beat-position);
   inset: var(--beat-inset);
   z-index: var(--beat-z);
   display: grid;
-  grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 40rem) minmax(min-content, 1fr);
   column-gap: 2rem;
   align-items: end;
-  padding: 0 calc(var(--film) * var(--spacing-gutter))
-    calc(var(--film) * (var(--bar, 0) * 100vh + clamp(1.75rem, 5.5vh, 3.75rem)));
-  padding: 0 calc(var(--film) * var(--spacing-gutter))
-    calc(var(--film) * (var(--bar, 0) * 100lvh + clamp(1.75rem, 5.5vh, 3.75rem) + 100lvh - 100svh));
+  padding: 0 calc(var(--film) * var(--spacing-gutter)) calc(var(--film) * var(--foot));
   opacity: max(var(--show), var(--still));
   transform: translate3d(
     0,
@@ -201,6 +191,11 @@
   );
 }
 
+/* The words of an act that is not pinned start clear of the header. */
+.actLoose .beat {
+  padding-top: calc(var(--film) * (var(--spacing-header) + 6rem));
+}
+
 /* Reached by keyboard while it is scrolled out: shown, on its own ground, over whatever is there. */
 .beat:focus-within {
   z-index: 7;
@@ -209,8 +204,8 @@
 }
 
 .beat:focus-within .beatWords {
-  box-shadow: 0 0 0 1.5rem rgb(9 17 13 / calc(0.94 * (1 - var(--on)) * var(--film)));
-  background-color: rgb(9 17 13 / calc(0.94 * (1 - var(--on)) * var(--film)));
+  background-color: rgb(9 17 13 / calc(0.96 * (1 - var(--on)) * var(--film)));
+  box-shadow: 0 0 0 1.5rem rgb(9 17 13 / calc(0.96 * (1 - var(--on)) * var(--film)));
 }
 
 /* Lets the film lay out the words and the side column itself; a grid of its own when still. */
@@ -225,13 +220,57 @@
   text-shadow: 0 1px 2px rgb(9 17 13 / 0.55);
 }
 
-/* Over a picture a heading runs the width of its column: fewer lines, a lower shade. */
+/*
+ * The shade the words stand on. It belongs to the words, so it is exactly as tall as they are
+ * on any screen and in any language of length: it starts clear above their first line, is deep
+ * enough for small text by the time it reaches it, and runs the width of the picture to its foot.
+ * It comes and goes with the caption, which leaves the picture untouched between captions.
+ */
+.beatWords::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -9rem;
+  bottom: calc(-1 * (var(--film) * var(--foot) + var(--still) * var(--foot-still, 0px)));
+  left: calc(-1 * var(--spacing-gutter));
+  width: 100vw;
+  background-image: linear-gradient(
+    to bottom,
+    rgb(9 17 13 / 0) 0,
+    rgb(9 17 13 / 0.36) 4rem,
+    rgb(9 17 13 / 0.72) 9rem,
+    rgb(9 17 13 / 0.84) 16rem,
+    rgb(9 17 13 / 0.9) 24rem
+  );
+  opacity: var(--words-shade, 1);
+  pointer-events: none;
+}
+
+/* Over a picture a heading runs the width of its column, and never outgrows a short screen. */
 .beatWords .wordsHeading {
   max-width: none;
+  font-size: min(var(--text-4xl), 11vh);
+}
+
+.beatOpening .beatWords .wordsHeading {
+  font-size: min(var(--text-6xl), 14vw, 17vh);
 }
 
 .beatWords .wordsText {
   color: var(--color-plaster-100);
+}
+
+/* A caption without a heading is a single line of the story: it is set as one. */
+.beatWords > .wordsText:first-child {
+  margin-top: 0;
+  max-width: 22ch;
+  color: var(--color-plaster-50);
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: min(var(--text-3xl), 9vh);
+  line-height: var(--text-3xl--line-height);
+  letter-spacing: var(--text-3xl--letter-spacing);
+  text-wrap: balance;
 }
 
 .beatWords :global(.ui-btn--secondary) {
@@ -267,6 +306,7 @@
   line-height: 1.5;
   text-align: end;
   text-shadow: 0 1px 2px rgb(9 17 13 / 0.7);
+  white-space: nowrap;
   opacity: max(min(var(--t-in), var(--t-out)), var(--still));
 }
 
@@ -374,7 +414,15 @@
   transform: translateY(-0.3em);
 }
 
-/* A plate with its caption underneath has no need of the caption the film shows. */
+/*
+ * A plate beside or above the words has its caption underneath and needs neither the caption
+ * the film shows nor a shade behind the words, which there stand on the plain ground.
+ */
+.beatSplit,
+.beatPair {
+  --words-shade: calc(1 - var(--still));
+}
+
 .beatSplit .credits,
 .beatPair .credits {
   display: var(--film-display);
@@ -382,13 +430,16 @@
 
 /* Still, wide: one photograph edge to edge, the words over its shaded foot. */
 .beatCover .beatInner {
+  --foot-still: clamp(2rem, 6vh, 4rem);
   position: relative;
-  grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 40rem) minmax(min-content, 1fr);
   column-gap: 2rem;
   align-items: end;
   min-height: min(88vh, 62.5vw);
   min-height: min(88svh, 62.5vw);
-  padding: 8rem var(--spacing-gutter) clamp(2rem, 6vh, 4rem);
+  padding: calc(var(--spacing-header) + 6rem) var(--spacing-gutter) var(--foot-still);
+  overflow: hidden;
+  overflow: clip;
 }
 
 .beatOpening.beatCover .beatInner {
@@ -404,13 +455,6 @@
 
 .beatCover .platePhoto {
   height: 100%;
-}
-
-.beatCover .plate::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: var(--shade-wide);
 }
 
 /* Still, wide: one photograph beside the words, its caption under it. */
@@ -457,9 +501,50 @@
   padding-inline: var(--spacing-gutter);
 }
 
+/* --- Wide but short screens (a phone on its side) ----------------------------------------- */
+
+@media (min-aspect-ratio: 4 / 5) and (max-height: 32rem) {
+  .act .cue {
+    display: none;
+  }
+
+  .beatWords .wordsHeading {
+    margin-top: 0.5rem;
+  }
+
+  .beatWords .wordsText {
+    margin-top: 0.625rem;
+    font-size: var(--text-base);
+    line-height: 1.5;
+  }
+
+  .beatWords .wordsLink {
+    margin-top: 1rem;
+  }
+
+  .actLoose .beat {
+    padding-top: calc(var(--film) * (var(--spacing-header) + 2rem));
+  }
+
+  .beatCover .beatInner {
+    padding-top: calc(var(--spacing-header) + 2rem);
+  }
+}
+
 /* --- Upright screens ---------------------------------------------------------------------- */
 
 @media (max-aspect-ratio: 4 / 5) {
+  /*
+   * The picture takes the upper part of the screen (--screen-share, from the scene data) and the
+   * words stand on the ground under it. The media query above must agree with
+   * `uprightScreen.maxViewportAspect` in src/content/scenes.ts.
+   */
+  .film,
+  .beat {
+    --screen-h: calc(var(--screen-share, 0.64) * 100vh);
+    --screen-h: calc(var(--screen-share, 0.64) * 100lvh);
+  }
+
   .screen {
     bottom: auto;
     height: var(--screen-h);
@@ -473,19 +558,8 @@
     background-color: var(--color-forest-975);
   }
 
-  /* Solid ground under the picture, rising into its foot. */
   .shade {
-    --ground: calc(100vh - var(--screen-h));
-    --ground: calc(100lvh - var(--screen-h));
-    background-image: linear-gradient(
-      to top,
-      rgb(9 17 13) 0,
-      rgb(9 17 13) var(--ground),
-      rgb(9 17 13 / 0.86) calc(var(--ground) + 3rem),
-      rgb(9 17 13 / 0.55) calc(var(--ground) + 8rem),
-      rgb(9 17 13 / 0) calc(var(--ground) + 15rem)
-    );
-    opacity: 1;
+    display: none;
   }
 
   /* The words stand on the ground, so one caption hands over to the next almost at once. */
@@ -496,11 +570,30 @@
       (var(--to-upright, 2) + var(--fade, 0.06) - var(--p, 0)) / var(--fade, 0.06),
       1
     );
+    --foot: 1.5rem;
+    --foot: calc(1.5rem + 100lvh - 100svh);
     grid-template-columns: minmax(0, 1fr);
     row-gap: 1.25rem;
-    padding: 0 calc(var(--film) * var(--spacing-gutter)) calc(var(--film) * 1.5rem);
-    padding: 0 calc(var(--film) * var(--spacing-gutter))
-      calc(var(--film) * (1.5rem + 100lvh - 100svh));
+  }
+
+  /*
+   * The ground is the words' own: solid from their first line down, rising into the foot of
+   * the picture above them. However many lines the words run to, they stand on it.
+   */
+  .beatWords::before {
+    top: -7.5rem;
+    background-image: linear-gradient(
+      to bottom,
+      rgb(9 17 13 / 0) 0,
+      rgb(9 17 13 / 0.55) 3rem,
+      rgb(9 17 13 / 0.9) 6rem,
+      rgb(9 17 13) 7.5rem
+    );
+  }
+
+  .beatWords .wordsText {
+    font-size: var(--text-base);
+    line-height: 1.6;
   }
 
   .beatSide {
@@ -513,6 +606,7 @@
 
   .credit {
     text-align: start;
+    white-space: normal;
   }
 
   /* The cue moves out of the way of the words: to the right-hand corner. */
@@ -527,15 +621,37 @@
     padding-inline-end: 4.5rem;
   }
 
+  /* An act that is not pinned: the picture, then the words rising into its foot. */
+  .act.actLoose.actLoose,
+  .actLoose .actStage {
+    min-height: 0;
+  }
+
+  .actLoose .actStage {
+    display: block;
+  }
+
+  .actLoose .film {
+    position: relative;
+    inset: auto;
+    height: var(--screen-h);
+  }
+
+  .actLoose .beat {
+    margin-top: calc(var(--film) * -6rem);
+    padding-top: 0;
+  }
+
   /* Still, upright: the photograph above, the words on the ground under it. */
   .beatCover .beatInner,
   .beatSplit .beatInner,
   .beatPair .beatInner {
+    --foot-still: var(--spacing-section-sm);
     grid-template-columns: minmax(0, 1fr);
     row-gap: 1.5rem;
     min-height: 0;
     max-width: none;
-    padding: 0 var(--spacing-gutter) var(--spacing-section-sm);
+    padding: 0 var(--spacing-gutter) var(--foot-still);
   }
 
   .beatCover .plates,
@@ -550,7 +666,7 @@
     margin-inline: calc(-1 * var(--spacing-gutter));
   }
 
-  /* The words overlap the shaded foot of the photograph, as they do in the film. */
+  /* The words overlap the foot of the photograph, as they do in the film. */
   .beatCover .plates {
     margin-bottom: -7.5rem;
   }
@@ -559,16 +675,6 @@
     position: relative;
     inset: auto;
     height: var(--screen-h);
-  }
-
-  .beatCover .plate::after {
-    background-image: linear-gradient(
-      to top,
-      rgb(9 17 13) 0,
-      rgb(9 17 13 / 0.86) 3rem,
-      rgb(9 17 13 / 0.55) 8rem,
-      rgb(9 17 13 / 0) 15rem
-    );
   }
 
   .beatSplit .platePhoto {

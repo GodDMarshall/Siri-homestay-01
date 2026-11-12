@@ -26,8 +26,8 @@ const DATABASE_URL =
     ? undefined
     : `postgres://postgres:postgres@127.0.0.1:${process.env.E2E_DB_PORT ?? 54343}/siri_e2e`);
 
-// The form drops, without saying so, anything sent within three seconds of the
-// page being shown. A test that sends for real waits past that first.
+// A form sent within three seconds of the page being shown is handed back to be
+// sent again. A test that sends for real waits past that first.
 const PAST_THE_ROBOT_CHECK = 3500;
 
 const REFERENCE = /^SH-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{6}$/;
@@ -267,6 +267,12 @@ test.describe('validation', () => {
     await expect(page.getByLabel(/Anything we should know/)).toHaveValue(
       'Two cars. Is there parking?',
     );
+
+    // A message leaves its field as soon as the visitor corrects that answer.
+    await consent.check();
+    await expect(page.locator('#enquiry-consent-error')).toHaveCount(0);
+    await expect(consent).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#enquiry-phone-error')).toBeVisible();
 
     // A line of the summary takes the visitor to its field.
     await summary(page)

@@ -126,16 +126,24 @@ export interface FilmAct {
   letterbox: { rest: number; delayMs: number; durationMs: number } | null;
   /** Opacity of the film grain over the picture. */
   grain: number;
-  /**
-   * The shade under the words: its strength (0 to 1) at two points of the progress, blended in
-   * between. Day photographs need more of it than night ones.
-   */
-  shade: { from: number; strength: number; to: number; strengthTo: number };
   /** Share of an act's progress a caption takes to arrive and to leave. */
   fade: number;
   stages: readonly FilmStage[];
   beats: readonly FilmBeat[];
 }
+
+/**
+ * How an act is laid out on an upright screen (a phone held upright, a tablet in portrait): the
+ * picture takes the upper `pictureShare` of the screen's height and the words stand on the dark
+ * ground under it. A full-height crop of a landscape photograph would show barely a third of it,
+ * enlarged past what a 1,300 px photograph can stand.
+ */
+export const uprightScreen = {
+  /** A viewport at most this wide for its height (width over height) counts as upright. */
+  maxViewportAspect: 4 / 5,
+  /** Share of the screen's height the picture takes. */
+  pictureShare: 0.64,
+} as const;
 
 /** The vanishing point of the night path: where its paving stones converge. */
 const PATH_VANISHING_POINT: ScenePoint = { x: 0.53, y: 0.45 };
@@ -150,7 +158,6 @@ export const filmActs: Readonly<Record<FilmActId, FilmAct>> = {
     length: { full: 3.4, lite: 2.6 },
     letterbox: { rest: 0.05, delayMs: 250, durationMs: 1900 },
     grain: 0.1,
-    shade: { from: 0.18, strength: 0.6, to: 0.6, strengthTo: 1 },
     fade: 0.06,
     stages: [
       {
@@ -180,10 +187,10 @@ export const filmActs: Readonly<Record<FilmActId, FilmAct>> = {
             mediaId: 'ext-wide-day',
             at: 0.74,
             // Held against its right-hand edge at every screen shape: an upright frame keeps the
-            // right-hand villa, a wide one loses the far left (see `cropGuards`). Focus and
-            // anchor are the same point, so the closer view is always part of the wider one.
+            // right-hand villa, a wide one loses the far left (see `cropGuards`). The anchor sits
+            // just inside that edge, so the closer view is always part of the wider one.
             focus: { x: 1, y: 0.46 },
-            anchor: { x: 1, y: 0.47 },
+            anchor: { x: 0.97, y: 0.47 },
             camera: [
               { at: 0, zoom: 1.3 },
               { at: 1, zoom: 1.38 },
@@ -230,7 +237,6 @@ export const filmActs: Readonly<Record<FilmActId, FilmAct>> = {
     length: { full: 4, lite: 3 },
     letterbox: { rest: 0.05, delayMs: 0, durationMs: 1200 },
     grain: 0.1,
-    shade: { from: 0, strength: 0.85, to: 1, strengthTo: 0.85 },
     fade: 0.06,
     stages: [
       {
@@ -261,33 +267,33 @@ export const filmActs: Readonly<Record<FilmActId, FilmAct>> = {
       },
       {
         webgl: 'full',
-        overlap: 0.7,
+        overlap: 0.5,
         depthBias: 0.5,
         parallax: true,
         strength: 1,
         focalDepth: 0.5,
         vignette: 0.28,
         drift: null,
-        enter: { from: 0.46, to: 0.6 },
+        enter: { from: 0.44, to: 0.56 },
         frames: [
           {
             mediaId: 'ext-courtyard-dusk',
-            at: 0.6,
+            at: 0.56,
             anchor: { x: 0.42, y: 0.5 },
             camera: [
               { at: 0.5, zoom: 1.03, push: 0 },
               { at: 1, zoom: 1.12, push: 0.5 },
             ],
-            caption: { from: 0.6, to: 0.72 },
+            caption: { from: 0.56, to: 0.7 },
           },
           {
             mediaId: 'ext-courtyard-night',
-            at: 0.94,
+            at: 0.96,
             camera: [
               { at: 0, zoom: 1.1 },
               { at: 1, zoom: 1 },
             ],
-            caption: { from: 0.9, to: 1 },
+            caption: { from: 0.86, to: 1 },
           },
         ],
       },
@@ -311,7 +317,7 @@ export const filmActs: Readonly<Record<FilmActId, FilmAct>> = {
         heading: false,
         sentences: 'rest',
         link: true,
-        from: 0.7,
+        from: 0.72,
         to: 1,
         upright: { from: 0.62, to: 1 },
         still: {
@@ -328,7 +334,6 @@ export const filmActs: Readonly<Record<FilmActId, FilmAct>> = {
     length: { full: 1, lite: 1 },
     letterbox: null,
     grain: 0.1,
-    shade: { from: 0, strength: 0.9, to: 1, strengthTo: 0.9 },
     fade: 0.06,
     stages: [
       {

@@ -10,7 +10,9 @@ import { sessionSecret } from '@/lib/env';
 //  2. A minimum fill time. The page carries a token that says when the form was
 //     first shown, signed so that it cannot be forged and expiring so that a
 //     copied one cannot be replayed for long. A form that comes back within a
-//     few seconds was not typed by a person.
+//     few seconds was almost certainly not typed by a person, but only almost:
+//     it is handed back to be sent once more rather than quietly dropped, so a
+//     real guest can never be told "received" when nothing was saved.
 //
 // The token holds a time and a random value, nothing about the visitor.
 // Format: v1.<issued at, milliseconds, base 36>.<random>.<signature>
@@ -110,18 +112,21 @@ export function checkFormToken(token: unknown, options: TokenOptions = {}): Form
 export type SubmissionVerdict =
   /** Go on and handle the enquiry. */
   | 'accept'
-  /** A robot. Answer as if all went well, and keep nothing. */
+  /** A robot: it filled the field no person sees. Answer as if all went well, and keep nothing. */
   | 'discard'
-  /** Probably a person whose page went stale. Ask them to send it again. */
+  /** Possibly a person (a stale page, or an unusually quick one). Ask them to send it again. */
   | 'ask_again';
 
 /**
  * Decides what to do with a posted form before any of it is saved.
  *
- * A filled honeypot or an impossibly quick form is dropped without telling the
- * sender. A token that has expired or cannot be read is not treated as an
- * attack: a real visitor may have left the page open over lunch, or the site
- * may have been restarted with a new secret in between.
+ * A filled honeypot is dropped without telling the sender: no person can fill
+ * a field they cannot see. Everything else that fails gets the form back with
+ * its answers kept and a request to send it once more: a form that returned
+ * impossibly fast, a token that has expired (the page was left open over
+ * lunch) or one that cannot be read (the site was restarted with a new secret
+ * in between). A script that does not read the answer stops there; a person
+ * loses nothing.
  */
 export function inspectSubmission(
   guard: { honeypot: string; formToken: string },
@@ -129,9 +134,7 @@ export function inspectSubmission(
 ): SubmissionVerdict {
   if (guard.honeypot.trim() !== '') return 'discard';
   const verdict = checkFormToken(guard.formToken, options);
-  if (verdict.status === 'too_fast') return 'discard';
-  if (verdict.status === 'expired' || verdict.status === 'invalid') return 'ask_again';
-  return 'accept';
+  return verdict.status === 'ok' ? 'accept' : 'ask_again';
 }
 
 /**

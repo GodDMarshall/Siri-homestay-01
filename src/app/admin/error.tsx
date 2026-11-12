@@ -30,8 +30,8 @@ export default function AdminError({ error, retry }: { error: unknown; retry: ()
             The dashboard could not be opened
           </Heading>
           <Lead>
-            The fault is on the website&apos;s side, not yours. Wait a moment and try again. Nothing
-            you have entered before is lost.
+            The fault is on the website&apos;s side, not yours. Wait a moment and try again. If it
+            keeps happening, the person who looks after the website needs to know.
           </Lead>
           <div className="mt-2 flex flex-wrap gap-3">
             <Button onClick={() => retry()}>Try again</Button>
@@ -41,8 +41,7 @@ export default function AdminError({ error, retry }: { error: unknown; retry: ()
           </div>
           {digest ? (
             <p className="text-xs text-ink-subtle">
-              If it keeps happening, give this reference to whoever looks after the website:{' '}
-              {digest}
+              This reference will help them find the fault: {digest}
             </p>
           ) : null}
         </div>

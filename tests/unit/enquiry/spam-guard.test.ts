@@ -145,10 +145,10 @@ describe('what happens to a posted form', () => {
     expect(inspectSubmission({ honeypot: 'x', formToken: '' }, options)).toBe('discard');
   });
 
-  it('discards a form that came back faster than a person can type', () => {
+  it('hands back a form that returned faster than a person can type, rather than dropping it', () => {
     expect(
       inspectSubmission({ honeypot: '', formToken: issued() }, { secret: SECRET, now: later(1) }),
-    ).toBe('discard');
+    ).toBe('ask_again');
   });
 
   it('asks a visitor whose page went stale to send the form again', () => {

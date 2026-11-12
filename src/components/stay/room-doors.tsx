@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import type { CSSProperties } from 'react';
 import { DoorLink } from '@/components/cinema/door-link';
 import { Photo } from '@/components/site/photo';
@@ -30,6 +31,11 @@ export interface DoorCardProps {
   /** Hide the overline from assistive technology when it is only a count. */
   overlineDecorative?: boolean;
   headingLevel: 2 | 3;
+  /**
+   * `upright` (default): the doorway above its words, lying down beside them on a phone.
+   * `lying`: always beside them, for a short list of doors rather than a row of three.
+   */
+  layout?: 'upright' | 'lying';
 }
 
 /**
@@ -42,6 +48,7 @@ export function DoorCard({
   overline,
   overlineDecorative = false,
   headingLevel,
+  layout = 'upright',
 }: DoorCardProps) {
   const Title = `h${headingLevel}` as const;
   const doorId = journeyPhotoId(room.doorway.mediaId);
@@ -52,12 +59,14 @@ export function DoorCard({
       doorId={doorId}
       region={room.doorway.region}
       heroId={journeyPhotoId(room.hero)}
-      className={styles.door}
+      className={clsx(styles.door, layout === 'lying' && styles.lying)}
     >
       <span className={styles.frame} style={doorFrameStyle(room)}>
         <Photo
           id={doorId}
-          sizes="(min-width: 76rem) 36rem, (min-width: 48rem) 48vw, 72vw"
+          sizes={
+            layout === 'lying' ? '24rem' : '(min-width: 76rem) 36rem, (min-width: 48rem) 48vw, 72vw'
+          }
           fit="cover"
           className={styles.photo}
           imgClassName={styles.image}

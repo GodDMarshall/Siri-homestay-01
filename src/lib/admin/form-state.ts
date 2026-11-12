@@ -23,7 +23,8 @@ export interface FormState {
   /**
    * What kind of refusal it was, for a form that wants to react to one in
    * particular: `validation`, `not_found`, `unit_unavailable`,
-   * `invalid_transition`, `not_allowed`, `refused`, or a conflict code of the
+   * `invalid_transition`, `not_allowed`, `refused`, `fault` (the website
+   * failed; the details are in the server log), or a conflict code of the
    * booking core such as `unit_has_future_allocations`. Null otherwise.
    */
   code: string | null;

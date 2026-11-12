@@ -417,9 +417,32 @@ describe('errors of the booking core become messages on the form', () => {
     expect((await run(lookalike)).code).toBe('not_found');
   });
 
-  it('anything else is a fault: it is thrown, not shown', async () => {
-    await expect(run(new TypeError('ipHash must be the salted digest'))).rejects.toThrow(TypeError);
-    expect(calls.log).not.toContain('revalidatePath /admin layout');
+  it('anything else is a fault: logged with a reference, reported without its details', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const fault = new TypeError('relation "app.secret_table" does not exist at 10.0.0.7');
+      const state = await run(fault);
+
+      expect(state.ok).toBe(false);
+      expect(state.code).toBe('fault');
+      expect(state.message).toMatch(/^Something went wrong on the website's side/);
+      expect(state.values).toEqual(VALID);
+      // Nothing of the error reaches the browser.
+      expect(JSON.stringify(state)).not.toContain('secret_table');
+      expect(JSON.stringify(state)).not.toContain('10.0.0.7');
+
+      // The same reference is in the message and in the server log, with the error itself.
+      const reference = /reference: ([2-9A-Z]{6})\.$/.exec(state.message)?.[1];
+      expect(reference).toBeDefined();
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(String(logged.mock.calls[0]?.[0])).toContain(String(reference));
+      expect(logged.mock.calls[0]?.[1]).toBe(fault);
+      // Part of the work may have been saved: the screens are rendered afresh.
+      expect(calls.log).toContain('revalidatePath /admin layout');
+      expect(calls.flash).toEqual([]);
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   it('a refusal revalidates nothing and sets no message for the next page', async () => {

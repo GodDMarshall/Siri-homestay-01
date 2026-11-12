@@ -374,6 +374,49 @@ test.describe('signed in', () => {
     }
   });
 
+  test('a dashboard left open is read again when the person comes back to it', async ({ page }) => {
+    await page.clock.install();
+    await page.goto(DASHBOARD_PATH);
+    await waitForQuiet(page);
+    // Stand in for switching to another tab: the browser reports the page as hidden.
+    await page.evaluate(() => {
+      const state = { hidden: false };
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => (state.hidden ? 'hidden' : 'visible'),
+      });
+      Object.assign(window, {
+        setTabHidden(hidden: boolean) {
+          state.hidden = hidden;
+          document.dispatchEvent(new Event('visibilitychange'));
+        },
+      });
+    });
+    const setTabHidden = (hidden: boolean) =>
+      page.evaluate((value) => {
+        (window as unknown as { setTabHidden: (hidden: boolean) => void }).setTabHidden(value);
+      }, hidden);
+    const refreshes: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname === DASHBOARD_PATH && request.headers().rsc) refreshes.push(url.pathname);
+    });
+
+    // A short look elsewhere changes nothing.
+    await setTabHidden(true);
+    await page.clock.fastForward('00:20');
+    await setTabHidden(false);
+    await page.waitForTimeout(500);
+    expect(refreshes).toHaveLength(0);
+
+    // Two minutes away: Today is fetched again, without a full reload.
+    await setTabHidden(true);
+    await page.clock.fastForward('02:00');
+    await setTabHidden(false);
+    await expect.poll(() => refreshes.length).toBeGreaterThan(0);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today');
+  });
+
   test('signing out returns to the sign-in page and closes the dashboard again', async ({
     page,
   }) => {
@@ -391,16 +434,23 @@ test.describe('signed in', () => {
 });
 
 test.describe('changing sessions and passwords @desktop-only', () => {
+  // Several sign-ins each (password hashing is slow on purpose), and on a busy
+  // machine without a graphics card a window can take long to draw its first page.
+  test.slow();
+
   test('"Sign out everywhere" asks first, then ends every session @desktop-only', async ({
     page,
     browser,
   }) => {
     await signIn(page);
-    // A second device, signed in as the same person.
+    // A second device, signed in as the same person. Once it is signed in, it is
+    // asked for pages without drawing them: on a machine without a graphics card
+    // the blurred backdrop of an open dialog keeps the browser busy for a while,
+    // and a second window that had to draw a page would wait for it.
     const otherContext = await browser.newContext();
-    const other = await otherContext.newPage();
     try {
-      await signIn(other);
+      await signIn(await otherContext.newPage());
+      const otherDeviceAsks = () => otherContext.request.get('/admin/account', { maxRedirects: 0 });
 
       await page.getByRole('button', { name: 'Sign out everywhere' }).click();
       const dialog = page.getByRole('dialog', { name: 'Sign out on every device?' });
@@ -410,16 +460,17 @@ test.describe('changing sessions and passwords @desktop-only', () => {
       // Saying no changes nothing.
       await dialog.getByRole('button', { name: 'No, stay signed in' }).click();
       await expect(dialog).toBeHidden();
-      await other.goto('/admin/account');
-      expect(new URL(other.url()).pathname).toBe('/admin/account');
+      expect((await otherDeviceAsks()).status()).toBe(200);
 
       await page.getByRole('button', { name: 'Sign out everywhere' }).click();
       await dialog.getByRole('button', { name: 'Yes, sign out everywhere' }).click();
       await page.waitForURL((url) => url.pathname === LOGIN_PATH);
       await expect(page.getByText('You are signed out on every device.')).toBeVisible();
 
-      await other.goto('/admin/account');
-      expect(new URL(other.url()).pathname).toBe(LOGIN_PATH);
+      // The other device is sent to sign in again.
+      const refused = await otherDeviceAsks();
+      expect(refused.status()).toBe(307);
+      expect(refused.headers().location).toContain(LOGIN_PATH);
     } finally {
       await otherContext.close();
     }

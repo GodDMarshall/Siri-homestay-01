@@ -66,7 +66,10 @@ export default async function LoginPage({ searchParams }: ListPageProps) {
           </div>
         </div>
         <p className="text-sm text-ink-muted">
-          <Link href="/">Back to the Siri Homestay website</Link>
+          {/* No prefetch: the home page is the heaviest page of the site, and few people go there from here. */}
+          <Link href="/" prefetch={false}>
+            Back to the Siri Homestay website
+          </Link>
         </p>
       </main>
     </div>

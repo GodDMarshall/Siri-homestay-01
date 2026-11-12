@@ -4,13 +4,14 @@ import Form from 'next/form';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { hrefWithQuery } from '@/lib/admin/list-params';
 
 export interface FilterBarProps {
   /** The list's own path: the form sends its fields there as a query string. */
   action: string;
   /** Names the form for screen readers: "Filter enquiries". */
   label: string;
-  /** How many filters are on. Above zero, a "Clear filters" link appears. */
+  /** How many of this form's filters are on. Above zero, a "Clear" link appears; it keeps `keep`. */
   activeCount?: number;
   /**
    * Query parameters to keep when the filters change, as hidden fields: a page
@@ -62,7 +63,7 @@ export function FilterBar({
         </Button>
         {activeCount > 0 ? (
           <Link
-            href={action}
+            href={hrefWithQuery(action, keep ?? {})}
             className="link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
           >
             <X className="size-4" aria-hidden="true" />

@@ -94,8 +94,8 @@ export function FormSummary({ state, roomTitle }: FormSummaryProps) {
       {state.status === 'ask_again' ? (
         <Notice tone="warning" title="Please send your enquiry once more">
           <p>
-            This page had been open for a long while, so we could not accept the form the first
-            time. Nothing you typed has been lost: check your details and press Send enquiry again.
+            We could not accept the form the first time. Nothing you typed has been lost: check your
+            details and press Send enquiry again.
           </p>
         </Notice>
       ) : null}

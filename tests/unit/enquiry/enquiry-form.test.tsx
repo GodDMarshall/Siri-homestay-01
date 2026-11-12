@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { EnquiryForm } from '@/components/booking/enquiry-form';
 import { enquiryConsentText } from '@/content/policies';
@@ -222,6 +222,44 @@ describe('after the server found problems', () => {
         `tel:${phone.tel}`,
       );
     }
+  });
+
+  it('takes a message away once the visitor changes that answer, and leaves the others', () => {
+    show(INVALID);
+    fireEvent.change(control('phone'), { target: { value: '+91 00000 16180' } });
+    expect(control('phone').getAttribute('aria-invalid')).toBeNull();
+    expect(document.getElementById(`${FIELD_IDS.phone}-error`)).toBeNull();
+    expect(control('checkOut').getAttribute('aria-invalid')).toBe('true');
+    expect(control('consent').getAttribute('aria-invalid')).toBe('true');
+
+    fireEvent.click(control('consent'));
+    expect(control('consent').checked).toBe(true);
+    expect(document.getElementById(`${FIELD_IDS.consent}-error`)).toBeNull();
+    // What the server said stays in the summary until the form is sent again.
+    expect(screen.getByTestId('enquiry-summary').textContent).toContain(
+      '3 answers need your attention',
+    );
+  });
+
+  it('treats the two dates as one answer: moving check-in clears a message under check-out', () => {
+    show(INVALID);
+    fireEvent.change(control('checkIn'), { target: { value: '2027-02-10' } });
+    expect(control('checkOut').getAttribute('aria-invalid')).toBeNull();
+    expect(screen.getByTestId('stay-note').textContent).toBe(
+      '4 nights: Wed 10 Feb to Sun 14 Feb 2027',
+    );
+  });
+
+  it('treats adults and children as one answer', () => {
+    show({
+      ...INVALID,
+      fieldErrors: {
+        adults: 'One enquiry can cover up to 40 guests. For a larger group, please phone us.',
+      },
+    });
+    expect(control('adults').getAttribute('aria-invalid')).toBe('true');
+    fireEvent.change(control('children'), { target: { value: '0' } });
+    expect(control('adults').getAttribute('aria-invalid')).toBeNull();
   });
 
   it('says a plain sentence when the dates are the wrong way round and nothing else is wrong', () => {

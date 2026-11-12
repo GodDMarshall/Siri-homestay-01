@@ -30,7 +30,7 @@ export function RoomDoorway({ room, beat }: RoomDoorwayProps) {
 
   return (
     <section className={`surface-night ${styles.doorway}`} aria-labelledby={headingId}>
-      <div className={`shell ${styles.doorwayInner}`}>
+      <div className={`shell-wide ${styles.doorwayInner}`}>
         <figure className={styles.doorwayFigure} style={doorFrameStyle(room)}>
           <Photo
             id={doorId}

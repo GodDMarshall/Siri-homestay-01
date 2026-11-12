@@ -300,6 +300,7 @@ test.describe('without JavaScript', () => {
 
   test('/stay shows its words and the doors are links', async ({ page }) => {
     await page.goto('/stay');
+    await waitForQuiet(page);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByText('Siri Homestay has five villas.')).toBeVisible();
     for (const room of ROOMS) {
@@ -317,6 +318,8 @@ test.describe('without JavaScript', () => {
     await page.goto('/stay');
     await page.locator('a[data-door-link][href="/stay/white-room"]').click();
     await expect(page).toHaveURL(/\/stay\/white-room$/);
+    // The stylesheets too: until they apply, a photograph is as wide as its file.
+    await waitForQuiet(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The White Room');
     for (const text of [
       'The bed',

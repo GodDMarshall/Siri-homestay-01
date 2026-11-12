@@ -32,10 +32,10 @@ export function RoomOnward({ room }: RoomOnwardProps) {
         </div>
         <ul className={styles.onwardDoors} role="list">
           <li>
-            <DoorCard room={previous} overline="Previous journey" headingLevel={3} />
+            <DoorCard room={previous} overline="Previous journey" headingLevel={3} layout="lying" />
           </li>
           <li>
-            <DoorCard room={next} overline="Next journey" headingLevel={3} />
+            <DoorCard room={next} overline="Next journey" headingLevel={3} layout="lying" />
           </li>
         </ul>
       </div>

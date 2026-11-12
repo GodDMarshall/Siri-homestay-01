@@ -450,7 +450,7 @@ describe('robots', () => {
     expect(await rowCounts()).toEqual(NOTHING_STORED);
   });
 
-  it('get the same when the form comes back faster than a person can fill it', async () => {
+  it('are asked to send again when the form comes back faster than a person can fill it, and nothing is stored', async () => {
     const now = new Date();
     const outcome = await submitEnquiry(
       submission({
@@ -459,7 +459,7 @@ describe('robots', () => {
       factsFor(),
       { now },
     );
-    expect(outcome.status).toBe('discarded');
+    expect(outcome.status).toBe('ask_again');
     expect(await rowCounts()).toEqual(NOTHING_STORED);
   });
 

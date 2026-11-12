@@ -245,8 +245,8 @@ function UnsentNotices({ view }: { view: TodayView }) {
         {failed > 0 ? (
           <div>
             <p className="text-sm text-ink">
-              {failed === 1 ? '1 email' : `${failed} emails`} could not be delivered. Open the
-              notice to see why, then try again or contact the guest another way.
+              {failed === 1 ? '1 email' : `${failed} emails`} could not be delivered. Open Notices
+              to see why and to try again, or contact the guest another way.
             </p>
             <ul className="mt-2" aria-label="Latest notices that failed">
               {latestFailed.map((notice) => {
@@ -388,7 +388,7 @@ export default async function TodayPage() {
             note={
               oldest
                 ? `The oldest has waited ${formatWaiting(oldest.receivedAt, readAt)}`
-                : 'All answered'
+                : 'None waiting'
             }
           />
           <Figure
@@ -433,7 +433,7 @@ export default async function TodayPage() {
           }
         >
           {waiting.length === 0 ? (
-            <Quiet>Every enquiry has been answered.</Quiet>
+            <Quiet>No enquiry is waiting for an answer.</Quiet>
           ) : (
             <>
               <ul aria-label="Enquiries waiting for an answer">

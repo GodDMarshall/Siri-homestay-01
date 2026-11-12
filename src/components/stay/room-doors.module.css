@@ -43,6 +43,12 @@
   }
 }
 
+.lying {
+  flex-direction: row;
+  align-items: stretch;
+  gap: clamp(1.125rem, 2.5vw, 2rem);
+}
+
 .frame {
   position: relative;
   display: block;
@@ -61,28 +67,45 @@
   }
 }
 
+.lying .frame {
+  width: 38%;
+  max-width: 13rem;
+  aspect-ratio: 3 / 4;
+}
+
 .photo {
   position: absolute;
   inset: 0;
 }
 
-.image {
-  transition: transform var(--duration-scene) var(--ease-walk);
-}
-
-/* The crop that stands the measured door opening in the frame (set by room-doors.tsx). */
+/*
+ * The crop that stands the measured door opening in the frame (set by room-doors.tsx). The image
+ * itself never moves on hover: the doorway transition starts from exactly where it is.
+ */
 .image {
   object-position: var(--door-x, 50%) var(--door-y, 50%);
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .door:hover .image {
-    transform: scale(1.035);
+/* The sign that the door can be opened: a thin line of lamplight inside the frame. */
+.frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-accent);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-walk);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .door:hover .frame::after {
+    opacity: 0.9;
   }
 }
 
-:global(html[data-motion='still']) .door:hover .image {
-  transform: none;
+.door:focus-visible .frame::after {
+  opacity: 0.9;
 }
 
 .text {
@@ -100,11 +123,21 @@
   }
 }
 
+.lying .text {
+  justify-content: center;
+  padding-top: 0;
+}
+
+.lying .cue {
+  margin-top: 0;
+}
+
 .overline {
   font-family: var(--font-sans);
   font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
   color: var(--color-ink-subtle);
 }
 

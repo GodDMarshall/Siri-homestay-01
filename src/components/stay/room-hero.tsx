@@ -42,7 +42,7 @@ export function RoomHero({ room, bed, breadcrumbs }: RoomHeroProps) {
         <div className={styles.heroFrame} data-doorway-hero="">
           <DepthStage
             id={heroId}
-            sizes="100vw"
+            sizes="(max-aspect-ratio: 1/1) 90vw, 92vw"
             priority
             camera={move.camera}
             anchor={move.anchor}
