@@ -75,9 +75,12 @@ siri-homestay/
     content/             typed site content (no database)
       media.types.ts     exists (contract)
       media.meta.ts, media.generated.ts, media.ts                    owner: assets
-      site.ts, facts.ts, rooms.ts, amenities.ts, location.ts,
-      policies.ts                                                    owner: content
-      scenes.ts          homepage storyboard and walk-through graph  owner: cinema-pages
+      site.ts            identity, contact, navigation               owner: orchestrator
+      facts.ts, rooms.ts, experiences.ts, location.ts, policies.ts,
+      home.ts            (words for the homepage scenes and the walk-through stops),
+      confirm.ts         (dashboard only: never rendered publicly)   owner: content
+      scenes.ts          camera moves, hotspots and timing that bind
+                         home.ts to photographs                      owner: cinema-pages
     lib/
       env.ts, db.ts      exist                                       owner: orchestrator
       dates.ts           calendar-date helpers                       owner: booking-core
