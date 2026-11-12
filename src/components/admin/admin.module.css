@@ -1,0 +1,591 @@
+/*
+ * The dashboard's frame and the few shared pieces that need more than utility
+ * classes: the rail, the phone's top bar, bottom bar and menu, and the
+ * occupancy strip. Colours, type, radii and motion come from the design tokens
+ * (src/app/globals.css); the semantic colours follow the surface each element
+ * sits on (night for the frame, day for the content).
+ *
+ * One breakpoint: from 64rem (the design system's `nav` breakpoint) there is
+ * room for the rail. Below it the same navigation lives in the menu, and the
+ * four screens used most sit in a bar under the thumb.
+ */
+
+/* --- Frame ------------------------------------------------------------------------------- */
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  /* Room for the bar at the bottom of a phone, and for the phone's own home indicator. */
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+.content {
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding: 1.5rem var(--spacing-gutter) 2.5rem;
+}
+
+@media (width >= 64rem) {
+  .frame {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .main {
+    /* The day sheet lies on the night ground: a strip of night above, a rounded corner at the rail. */
+    min-height: calc(100dvh - 0.75rem);
+    margin-top: 0.75rem;
+    padding-bottom: 0;
+    border-top-left-radius: var(--radius-xl);
+  }
+
+  .content {
+    padding-block: 2.5rem 4rem;
+  }
+}
+
+/* --- Rail (desktop) ---------------------------------------------------------------------- */
+
+.rail {
+  display: none;
+}
+
+@media (width >= 64rem) {
+  .rail {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    height: 100dvh;
+    padding: 1.5rem 1rem 1.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+.brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+}
+
+.brandLabel {
+  padding-left: 0.125rem;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
+}
+
+/* --- Navigation lists (rail and menu) ---------------------------------------------------- */
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.navGroupLabel {
+  padding: 0 0.75rem 0.375rem;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
+}
+
+.navList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.navLink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-md);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  line-height: 1.3;
+  transition:
+    background-color var(--duration-quick) var(--ease-walk),
+    color var(--duration-quick) var(--ease-walk);
+}
+
+.navLink > svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.navLink:hover {
+  background-color: var(--color-raised);
+  color: var(--color-ink);
+}
+
+/* The page that is open, or the section it belongs to: lamplit, heavier, and marked at the edge. */
+.navLink[aria-current] {
+  background-color: color-mix(in oklab, var(--color-accent) 13%, transparent);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.navLink[aria-current]::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.625rem;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--color-accent);
+}
+
+.navLink[aria-current] > svg {
+  color: var(--color-accent);
+}
+
+.navText {
+  flex: 1;
+  min-width: 0;
+}
+
+.navCount {
+  flex: none;
+  min-width: 1.5rem;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 9999px;
+  background-color: var(--color-accent);
+  color: var(--color-on-action);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.navPending {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid color-mix(in oklab, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 9999px;
+  /* A link that answers at once never shows it. */
+  opacity: 0;
+  animation:
+    admin-pending-in var(--duration-quick) var(--ease-walk) 180ms forwards,
+    admin-spin 0.9s linear infinite;
+}
+
+@keyframes admin-pending-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- The person signed in ---------------------------------------------------------------- */
+
+.person {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding: 1rem 0.75rem 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.personName {
+  font-size: var(--text-sm);
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--color-ink);
+}
+
+.personRole {
+  font-size: var(--text-xs);
+  color: var(--color-ink-subtle);
+}
+
+.personActions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+/* A quiet action in the frame: full width, 44 px tall, text aligned with the navigation. */
+.frameAction {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: calc(100% + 1.5rem);
+  min-height: 2.75rem;
+  margin-inline: -0.75rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-md);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  text-align: left;
+  transition:
+    background-color var(--duration-quick) var(--ease-walk),
+    color var(--duration-quick) var(--ease-walk);
+}
+
+.frameAction > svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.frameAction:hover:not(:disabled) {
+  background-color: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.frameAction:disabled {
+  opacity: 0.6;
+}
+
+/* --- Top bar (phones and tablets) -------------------------------------------------------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 3.5rem;
+  padding-inline: var(--spacing-gutter);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.topbarBrand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+}
+
+.menuButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-right: -0.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 9999px;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  cursor: pointer;
+  user-select: none;
+}
+
+.menuButton > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+@media (width >= 64rem) {
+  .topbar {
+    display: none;
+  }
+}
+
+/* --- Bottom bar (phones and tablets) ----------------------------------------------------- */
+
+.quickbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--z-header);
+  border-top: 1px solid var(--color-line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.quickList {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+.quickLink {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1875rem;
+  min-height: 3.75rem;
+  padding: 0.375rem 0.125rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.quickLink > svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.quickLink[aria-current] {
+  color: var(--color-accent);
+}
+
+/* The roof line of the logo marks the screen that is open. */
+.quickLink[aria-current]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2rem;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background-color: var(--color-accent);
+  transform: translateX(-50%);
+}
+
+.quickIcon {
+  position: relative;
+  display: inline-flex;
+}
+
+.quickIcon > svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.quickCount {
+  position: absolute;
+  top: -0.375rem;
+  left: 0.875rem;
+  min-width: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: 9999px;
+  background-color: var(--color-accent);
+  color: var(--color-on-action);
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.quickLink[aria-current] .quickCount {
+  background-color: var(--color-ink);
+}
+
+@media (width >= 64rem) {
+  .quickbar {
+    display: none;
+  }
+}
+
+/* --- The menu (phones and tablets) ------------------------------------------------------- */
+
+.menu {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.menu::backdrop {
+  background-color: var(--color-forest-950);
+}
+
+.menu[open],
+.menu:target:not([data-enhanced]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu[open] {
+  animation: admin-menu-in var(--duration-base) var(--ease-walk);
+}
+
+/* Before the page is interactive, and without JavaScript, the panel opens as the target of the Menu link. */
+.menu:target:not([data-enhanced]) {
+  position: fixed;
+  z-index: var(--z-skip);
+}
+
+@keyframes admin-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+.menuBar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 3.5rem;
+  padding-inline: var(--spacing-gutter);
+  border-bottom: 1px solid var(--color-line);
+  background-color: var(--color-ground);
+}
+
+.menuBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 1.25rem var(--spacing-gutter) calc(2rem + env(safe-area-inset-bottom));
+}
+
+.menuBody .navLink {
+  min-height: 3rem;
+  font-size: var(--text-base);
+}
+
+.menuBody .person {
+  margin-top: 0;
+}
+
+/* --- Occupancy strip: the next fourteen nights ------------------------------------------- */
+
+.nights {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+@media (width >= 48rem) {
+  .nights {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+  }
+}
+
+.night {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.5rem 0.125rem 0.4375rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background-color: var(--color-raised);
+  text-align: center;
+}
+
+.night[data-today] {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+
+.night[data-weekend] .nightWeekday {
+  color: var(--color-ink);
+  font-weight: 800;
+}
+
+.nightWeekday {
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
+}
+
+.nightDay {
+  font-size: var(--text-xs);
+  font-weight: 650;
+  color: var(--color-ink-muted);
+}
+
+.nightCount {
+  margin-top: 0.25rem;
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--color-ink);
+}
+
+.nightOf {
+  font-size: var(--text-xs);
+  color: var(--color-ink-subtle);
+}
+
+/* One mark per villa in service: filled when taken. A second reading of the figure, never the only one. */
+.nightMarks {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+  margin-top: 0.375rem;
+}
+
+.nightMark {
+  width: 0.3125rem;
+  height: 0.625rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 1px;
+}
+
+.nightMark[data-taken] {
+  border-color: var(--color-ink);
+  background-color: var(--color-ink);
+}
+
+.night[data-full] {
+  background-color: var(--color-sunken);
+}
+
+.nightFull {
+  font-size: var(--text-2xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-danger);
+}

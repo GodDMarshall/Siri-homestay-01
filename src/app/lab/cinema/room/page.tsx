@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { DepthStage } from '@/components/cinema/depth-stage';
 import { DoorwayArrival } from '@/components/cinema/doorway-arrival';
 import { Photo } from '@/components/site/photo';
 import { getMedia, isMediaId, type MediaId } from '@/content/media';
@@ -19,7 +20,19 @@ export default async function CinemaLabRoomPage({ searchParams }: PageProps<'/la
   return (
     <main id="main" className={styles.page}>
       <div className={inset ? styles.heroInset : styles.heroFull} data-doorway-hero="">
-        <Photo id={heroId} sizes="100vw" priority fit="cover" focus className={styles.heroPhoto} />
+        {layout === 'stage' ? (
+          // The hero a room page is likely to use: the bed photograph with depth and a slow push.
+          <DepthStage id={heroId} priority drift />
+        ) : (
+          <Photo
+            id={heroId}
+            sizes="100vw"
+            priority
+            fit="cover"
+            focus
+            className={styles.heroPhoto}
+          />
+        )}
         <DoorwayArrival photo={heroId} />
         <div className={styles.heroText}>
           <h1>Room page</h1>

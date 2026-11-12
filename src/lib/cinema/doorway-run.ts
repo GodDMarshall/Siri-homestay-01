@@ -187,6 +187,9 @@ export function playDoorway(
 
   const end = () => {
     if (phase === 'ended') return;
+    // Cancelling the animations below puts every layer back to its unanimated style; the overlay
+    // must not show like that in the instant before it is unmounted.
+    elements.root.style.visibility = 'hidden';
     cleanUp();
     hooks.done();
   };

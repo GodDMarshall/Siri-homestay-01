@@ -21,12 +21,12 @@ export const metadata: Metadata = { title: 'Motion test bench' };
 interface Door {
   doorId: MediaId;
   heroId: MediaId;
-  layout: 'full' | 'inset';
+  layout: 'full' | 'inset' | 'stage';
   title: string;
 }
 
-// The three journeys of the brief. The middle one lands on a hero that is not full-screen, to
-// exercise the settling move.
+// The three journeys of the brief, each landing on a different kind of hero: a full-screen
+// photograph, a smaller one (which exercises the settling move) and a depth stage.
 const DOORS: Door[] = [
   { doorId: 'ext-entrance', heroId: 'garden-bed', layout: 'full', title: 'Entrance to garden bed' },
   {
@@ -38,7 +38,7 @@ const DOORS: Door[] = [
   {
     doorId: 'ext-path-night',
     heroId: 'white-bed',
-    layout: 'full',
+    layout: 'stage',
     title: 'Night path to white bed',
   },
 ];

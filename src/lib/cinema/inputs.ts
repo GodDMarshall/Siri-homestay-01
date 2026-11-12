@@ -226,7 +226,12 @@ function setTiltStatus(next: TiltStatus): void {
 }
 
 export function getTiltStatus(): TiltStatus {
-  tiltStatus ??= typeof window.DeviceOrientationEvent === 'undefined' ? 'unsupported' : 'available';
+  // Tilt is for hand-held devices: a desktop browser has the event but nothing to tilt.
+  tiltStatus ??=
+    typeof window.DeviceOrientationEvent !== 'undefined' &&
+    window.matchMedia('(pointer: coarse)').matches
+      ? 'available'
+      : 'unsupported';
   return tiltStatus;
 }
 

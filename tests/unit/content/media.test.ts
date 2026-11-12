@@ -29,7 +29,8 @@ function catalogueRows(): { id: string; file: string }[] {
   const text = readFileSync(path.join(ROOT, 'docs', 'source', 'PHOTO_CATALOG.md'), 'utf8');
   const rows: { id: string; file: string }[] = [];
   for (const line of text.split(/\r?\n/)) {
-    const match = /^\| `([a-z0-9-]+)` \| ((?:site-2016|client-2026)\/\S+) \|/.exec(line);
+    // Columns may be padded with spaces (Prettier aligns Markdown tables).
+    const match = /^\|\s*`([a-z0-9-]+)`\s*\|\s*((?:site-2016|client-2026)\/\S+)\s*\|/.exec(line);
     if (match?.[1] && match[2]) rows.push({ id: match[1], file: match[2] });
   }
   return rows;

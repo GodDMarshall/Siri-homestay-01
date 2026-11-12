@@ -690,6 +690,7 @@
 
 :global(html[data-motion='still']) .stageLayer {
   transform: none;
+  will-change: auto;
 }
 
 :global(html[data-motion='still']) .stageOverlay {
@@ -790,6 +791,7 @@
 
   :global(html:not([data-motion='full']):not([data-motion='lite'])) .stageLayer {
     transform: none;
+    will-change: auto;
   }
 
   :global(html:not([data-motion='full']):not([data-motion='lite'])) .stageOverlay {

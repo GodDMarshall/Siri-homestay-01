@@ -230,8 +230,10 @@ export function sequenceAt(
     const t = span > 0 ? clamp01((progress - from) / span) : 1;
     const share = clamp(overlap, 0.05, 1);
     const linear = clamp01((t - (1 - share) / 2) / share);
-    if (linear >= 1) return { index: Math.min(index + 1, lastIndex), mix: 0 };
-    return { index, mix: linear * linear * (3 - 2 * linear) };
+    const mix = linear * linear * (3 - 2 * linear);
+    // Checked on the eased value: it can round up to exactly 1 just before `linear` does.
+    if (mix >= 1) return { index: Math.min(index + 1, lastIndex), mix: 0 };
+    return { index, mix };
   }
   return { index: lastIndex, mix: 0 };
 }

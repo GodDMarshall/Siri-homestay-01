@@ -6,6 +6,7 @@ import type { DoorLight, DoorTier } from './door-camera';
 import {
   CENTRE,
   coverRect,
+  intersectRect,
   parseObjectPosition,
   rectFrom,
   type Point,
@@ -172,7 +173,10 @@ export function announceArrival(hero: Element): () => void {
   const report: DoorwayArrivalReport = {
     measure: () => {
       if (!hero.isConnected) return null;
-      const box = rectFrom((image ?? hero).getBoundingClientRect());
+      const heroBox = rectFrom(hero.getBoundingClientRect());
+      // The photograph may be larger than the element that frames it (a depth stage enlarges
+      // its photograph slightly and clips it): what the visitor sees is the overlap.
+      const box = image ? intersectRect(rectFrom(image.getBoundingClientRect()), heroBox) : heroBox;
       if (!(box.width > 0) || !(box.height > 0)) return null;
       return { box, bitmap: image ? measureImageBitmap(image) : null };
     },

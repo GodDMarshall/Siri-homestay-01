@@ -1,0 +1,240 @@
+/*
+ * The road sketch. Colours and type come from the design tokens in src/app/globals.css.
+ * Lengths inside the drawing are in the drawing's own units, set as attributes by the
+ * component; this file only says what each part looks like.
+ */
+
+.sketch {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  background-color: transparent;
+}
+
+.figure {
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background-color: var(--color-raised);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.875rem 1rem 0 1.25rem;
+}
+
+.kicker {
+  color: var(--color-ink-muted);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+/* One drawing at a time: the phone-sized one below 34rem, the other from there up. */
+.wide {
+  display: none;
+}
+
+.compact {
+  max-width: 26rem;
+}
+
+@media (width >= 34rem) {
+  .wide {
+    display: block;
+  }
+
+  .compact {
+    display: none;
+  }
+}
+
+/* On a phone the drawing needs every pixel: it runs from edge to edge of the window. */
+@media (width < 34rem) {
+  .bleed {
+    margin-inline: calc(-1 * var(--spacing-gutter));
+  }
+
+  .bleed > .figure {
+    border-inline-width: 0;
+    border-radius: 0;
+  }
+
+  .bleed > .words {
+    padding-inline: var(--spacing-gutter);
+  }
+}
+
+.roads {
+  fill: none;
+  stroke: var(--color-forest-800);
+  stroke-linecap: butt;
+  stroke-linejoin: round;
+}
+
+.arrows {
+  fill: var(--color-forest-800);
+}
+
+/* A named junction: a ring on the road, as in the homestay's own graphic. */
+.circle {
+  fill: var(--color-raised);
+  stroke: var(--color-forest-800);
+}
+
+.landmark {
+  fill: var(--color-lichen-700);
+  stroke: var(--color-raised);
+}
+
+/* The homestay: a roof-tile dot on the road, and a pin that carries its name. */
+.homestay {
+  fill: var(--color-tile);
+  stroke: var(--color-raised);
+}
+
+.pin {
+  stroke: var(--color-tile);
+  stroke-linecap: round;
+}
+
+.place,
+.towards {
+  font-family: var(--font-sans);
+  font-weight: 650;
+}
+
+.place {
+  fill: var(--color-ink);
+}
+
+.towards {
+  fill: var(--color-ink-muted);
+}
+
+.name {
+  fill: var(--color-terracotta-700);
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-weight: 600;
+}
+
+.roadName {
+  fill: var(--color-ink-muted);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-weight: 420;
+}
+
+.caption {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 1rem;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.key {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.key > svg {
+  flex: none;
+  width: 1.375rem;
+  height: 0.625rem;
+  fill: var(--color-forest-800);
+}
+
+.words {
+  font-size: var(--text-sm);
+}
+
+.words > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-accent);
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+}
+
+.words > summary > svg {
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.375rem;
+  transition: transform var(--duration-quick) var(--ease-walk);
+}
+
+.words[open] > summary > svg {
+  transform: rotate(180deg);
+}
+
+.words > summary:hover {
+  color: var(--color-accent-strong);
+  text-decoration-color: currentColor;
+}
+
+.words > ul {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 62ch;
+  padding: 0.25rem 0 0.5rem 1.25rem;
+  color: var(--color-ink-muted);
+  list-style: disc;
+}
+
+.words li::marker {
+  color: var(--color-tile);
+}
+
+/* Drawings keep their own colours in forced-colours mode, so each part is given a system colour. */
+@media (forced-colors: active) {
+  .roads {
+    stroke: CanvasText;
+  }
+
+  .arrows,
+  .landmark,
+  .place,
+  .towards,
+  .roadName,
+  .key > svg {
+    fill: CanvasText;
+  }
+
+  .circle {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .homestay,
+  .name {
+    fill: Highlight;
+  }
+
+  .pin {
+    stroke: Highlight;
+  }
+}
