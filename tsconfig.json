@@ -56,7 +56,15 @@
     ".next-qa/types/**/*.ts",
     ".next-qa/dev/types/**/*.ts",
     ".next-review/types/**/*.ts",
-    ".next-review/dev/types/**/*.ts"
+    ".next-review/dev/types/**/*.ts",
+    ".next-home/types/**/*.ts",
+    ".next-home/dev/types/**/*.ts",
+    ".next-stay/types/**/*.ts",
+    ".next-stay/dev/types/**/*.ts",
+    ".next-explore/types/**/*.ts",
+    ".next-explore/dev/types/**/*.ts",
+    ".next-admin2/types/**/*.ts",
+    ".next-admin2/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
