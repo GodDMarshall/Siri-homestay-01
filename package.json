@@ -17,6 +17,8 @@
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:seed": "tsx scripts/db-seed.ts",
     "db:reset": "tsx scripts/db-migrate.ts --reset && tsx scripts/db-seed.ts",
+    "db:prepare": "tsx --conditions=react-server scripts/dev-db-prepare.ts",
+    "e2e:server": "tsx --conditions=react-server scripts/e2e-server.ts",
     "admin:create": "tsx scripts/admin-create.ts",
     "media:build": "tsx scripts/media-build.ts",
     "lint": "eslint --max-warnings=0 .",

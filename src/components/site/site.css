@@ -1,0 +1,946 @@
+/*
+ * Skins for the components in src/components/site. Imported into the `components`
+ * layer by src/app/globals.css, so a utility class on the same element wins.
+ */
+
+/* --- The frame around every public page ----------------------------------- */
+
+/* Header, <main> and footer sit directly inside this element (see src/app/(site)/layout.tsx). */
+.site-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.site-frame > main {
+  flex: 1 0 auto;
+}
+
+.site-skip {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: var(--z-skip);
+  padding: 0.75rem 1.25rem;
+  border-radius: 9999px;
+  background-color: var(--color-bamboo-300);
+  color: var(--color-forest-950);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  /* Out of sight and out of the way of taps until the keyboard reaches it. */
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-250%);
+  transition: transform var(--duration-quick) var(--ease-walk);
+}
+
+.site-skip:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+/* --- Logo ------------------------------------------------------------------ */
+
+.site-logo {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 2.5rem;
+  overflow: visible;
+  color: var(--logo-ink);
+}
+
+.site-logo__accent {
+  color: var(--logo-accent);
+}
+
+/* Sizes are in the drawing's own units (the viewBox is 48 high). */
+.site-logo__name {
+  fill: currentColor;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 420;
+  font-variation-settings:
+    'opsz' 60,
+    'SOFT' 60,
+    'WONK' 0;
+  letter-spacing: 0.2px;
+}
+
+.site-logo__descriptor {
+  fill: var(--logo-accent);
+  font-family: var(--font-sans);
+  font-size: 8.4px;
+  font-weight: 650;
+  letter-spacing: 2.9px;
+}
+
+/* --- Header ---------------------------------------------------------------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  height: var(--spacing-header);
+  /*
+   * The surface class on this element supplies the colours but must not paint it:
+   * the ground is drawn by ::before so that it can fade out over a hero. An
+   * important declaration is the only way for a component style to win over a utility.
+   */
+  background-color: transparent !important;
+}
+
+/* The solid ground, on its own layer so that it can fade out over a hero. */
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-ink) 10%, transparent);
+  background-color: var(--color-ground);
+  transition: opacity var(--duration-base) var(--ease-walk);
+}
+
+/*
+ * A page whose first element carries data-header-overlay (a cinematic hero) slides
+ * up under the header. The header is then clear glass until the page scrolls.
+ */
+.site-frame:has([data-header-overlay]) > .site-header + * {
+  margin-top: calc(-1 * var(--spacing-header));
+}
+
+.site-frame:has([data-header-overlay]) > .site-header:not([data-scrolled])::before {
+  opacity: 0;
+}
+
+/* A soft shade behind the clear header keeps the navigation readable on any photograph. */
+.site-frame:has([data-header-overlay]) > .site-header::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 -2.5rem;
+  z-index: -2;
+  background-image: linear-gradient(to bottom, rgb(9 17 13 / 0.66), rgb(9 17 13 / 0));
+  pointer-events: none;
+  transition: opacity var(--duration-base) var(--ease-walk);
+}
+
+.site-frame:has([data-header-overlay]) > .site-header[data-scrolled]::after {
+  opacity: 0;
+}
+
+/* Without scripting the header cannot turn solid on scroll, so it stays with the hero. */
+@media (scripting: none) {
+  .site-frame:has([data-header-overlay]) > .site-header {
+    position: relative;
+  }
+}
+
+.site-header__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 100%;
+}
+
+.site-header__home {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: var(--radius-sm);
+}
+
+.site-header__logo {
+  height: 2.25rem;
+}
+
+.site-header__logo--mark {
+  display: none;
+}
+
+/* On the narrowest phones the name gives way to the mark alone. */
+@media (width < 22.5rem) {
+  .site-header__logo--full {
+    display: none;
+  }
+
+  .site-header__logo--mark {
+    display: block;
+  }
+}
+
+@media (width >= 64rem) {
+  .site-header__logo {
+    height: 2.625rem;
+  }
+}
+
+.site-header__nav {
+  display: none;
+}
+
+.site-header__links {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.125rem, 0.2rem + 1.6vw, 2.25rem);
+}
+
+.site-header__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: var(--radius-sm);
+  color: color-mix(in oklab, var(--color-ink) 80%, transparent);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: color var(--duration-quick) var(--ease-walk);
+}
+
+.site-header__link > span {
+  position: relative;
+  padding-block: 0.5rem;
+}
+
+/* The roof line with its upturned eave, drawn under the page the visitor is on. */
+.site-header__link > span::after {
+  content: '';
+  position: absolute;
+  right: -0.5rem;
+  bottom: 0;
+  left: 0;
+  height: 8px;
+  background-color: var(--color-accent);
+  mask-image:
+    linear-gradient(#000, #000),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='19 0 9 8'%3E%3Cpath d='M19 6.75h.5c3.6 0 6-1.9 7.6-6' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-repeat: no-repeat;
+  mask-position:
+    left 0 bottom 0.5px,
+    right bottom;
+  mask-size:
+    calc(100% - 8.5px) 1.5px,
+    9px 8px;
+  opacity: 0;
+  transform: scaleX(0.6);
+  transform-origin: left;
+  transition:
+    opacity var(--duration-base) var(--ease-walk),
+    transform var(--duration-base) var(--ease-walk);
+}
+
+@media (hover: hover) {
+  .site-header__link:hover {
+    color: var(--color-ink);
+  }
+
+  .site-header__link:hover > span::after {
+    opacity: 0.55;
+    transform: none;
+  }
+}
+
+.site-header__link[aria-current] {
+  color: var(--color-ink);
+}
+
+.site-header__link[aria-current] > span::after {
+  opacity: 1;
+  transform: none;
+}
+
+.site-header__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.site-header__menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-right: -0.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 9999px;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  cursor: pointer;
+  user-select: none;
+}
+
+.site-header__menu-button > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+@media (width >= theme(--breakpoint-nav)) {
+  .site-header__nav {
+    display: block;
+  }
+
+  .site-header__actions > .site-header__menu-button {
+    display: none;
+  }
+}
+
+/* --- The full-screen menu (phones and tablets) ------------------------------ */
+
+.site-menu {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.site-menu::backdrop {
+  background-color: var(--color-forest-950);
+}
+
+.site-menu[open],
+.site-menu:target:not([data-enhanced]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.site-menu[open] {
+  animation: site-menu-in var(--duration-base) var(--ease-walk);
+}
+
+/* Before the page is interactive the panel opens as the target of the menu link. */
+.site-menu:target:not([data-enhanced]) {
+  position: fixed;
+  z-index: var(--z-skip);
+}
+
+@keyframes site-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+}
+
+.site-menu__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: var(--spacing-header);
+}
+
+.site-menu__brand {
+  display: inline-flex;
+}
+
+.site-menu__body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-block: 0.75rem 1.75rem;
+}
+
+.site-menu__links {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-line);
+}
+
+.site-menu__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.75rem;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.site-menu__link[aria-current] {
+  color: var(--color-accent);
+}
+
+.site-menu__link[aria-current]::after {
+  content: '';
+  flex: none;
+  width: 1.75rem;
+  height: 0.5rem;
+  background-color: var(--color-tile);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 8'%3E%3Cpath d='M0 6.75h19.5c3.6 0 6-1.9 7.6-6' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.site-menu__foot {
+  display: grid;
+  gap: 1rem;
+}
+
+.site-menu__contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.site-menu__contact a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: inherit;
+  text-decoration-line: none;
+}
+
+/* --- Footer ---------------------------------------------------------------- */
+
+.site-footer {
+  padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) 1.75rem;
+  border-top: 1px solid var(--color-line);
+  font-size: var(--text-sm);
+}
+
+.site-footer__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem 2rem;
+}
+
+.site-footer__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+@media (width >= 40rem) {
+  .site-footer__main {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .site-footer__intro {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width >= 64rem) {
+  .site-footer__main {
+    grid-template-columns: minmax(0, 4.6fr) minmax(0, 2fr) minmax(0, 2.3fr) minmax(0, 2.9fr);
+  }
+
+  .site-footer__intro {
+    grid-column: auto;
+  }
+}
+
+.site-footer__home {
+  display: inline-flex;
+  border-radius: var(--radius-sm);
+}
+
+.site-footer__logo {
+  height: 3.25rem;
+}
+
+.site-footer__tagline {
+  max-width: 20ch;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: var(--text-2xl);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.site-footer__heading {
+  margin-bottom: 0.5rem;
+  color: var(--color-accent);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.site-footer__links {
+  display: grid;
+  justify-items: start;
+}
+
+.site-footer__links a,
+.site-footer__text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--color-ink-muted);
+  text-decoration-line: none;
+  overflow-wrap: anywhere;
+  transition: color var(--duration-quick) var(--ease-walk);
+}
+
+/* With a mouse the rows can sit closer; on touch they keep the full 44 px. */
+@media (hover: hover) and (pointer: fine) {
+  .site-footer__links a {
+    min-height: 2.25rem;
+  }
+}
+
+.site-footer__links a:hover,
+.site-footer__text-link:hover {
+  color: var(--color-ink);
+}
+
+.site-footer__text-link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+}
+
+.site-footer__address {
+  padding-block: 0.5rem 0.25rem;
+  color: var(--color-ink-muted);
+  line-height: 1.7;
+}
+
+.site-footer__address > span {
+  display: block;
+}
+
+.site-footer__base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  margin-top: clamp(2.5rem, 2rem + 2vw, 4rem);
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-subtle);
+  font-size: var(--text-xs);
+}
+
+.site-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+}
+
+.site-footer__legal .site-footer__text-link {
+  color: inherit;
+}
+
+/* The switch dims its own hint, so it starts from the stronger of the two quiet tones. */
+.site-footer__motion {
+  color: var(--color-ink-muted);
+}
+
+/* --- Photographs ----------------------------------------------------------- */
+
+/* The box shows the photograph's dominant colour and blurred preview until the file arrives. */
+.site-photo {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.site-photo > img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+
+.site-photo--cover > img,
+.site-photo--contain > img {
+  height: 100%;
+}
+
+.site-photo--cover > img {
+  object-fit: cover;
+}
+
+.site-photo--contain > img {
+  object-fit: contain;
+}
+
+.site-figure {
+  display: block;
+  min-width: 0;
+}
+
+.site-figure__photo {
+  border-radius: var(--radius-xs);
+}
+
+.site-figure__caption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.site-figure__caption::before {
+  content: '';
+  flex: none;
+  width: 1.5rem;
+  height: 1px;
+  background-color: var(--color-tile);
+  transform: translateY(-0.3em);
+}
+
+/* --- Page hero (reading pages) --------------------------------------------- */
+
+.site-page-hero {
+  padding-block: clamp(2rem, 1rem + 5vw, 5.5rem) clamp(2.5rem, 2rem + 3vw, 5rem);
+}
+
+.site-page-hero__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(2rem, 1rem + 4vw, 4.5rem);
+}
+
+@media (width >= 64rem) {
+  .site-page-hero--photo .site-page-hero__inner {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+
+.site-page-hero__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.site-page-hero__text > .ui-heading {
+  max-width: 14ch;
+}
+
+.site-page-hero__crumbs {
+  margin-bottom: 0.25rem;
+}
+
+.site-page-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* --- Facts ----------------------------------------------------------------- */
+
+.site-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  column-gap: clamp(1.25rem, 0.5rem + 2.4vw, 2.5rem);
+}
+
+.site-stats__item {
+  /* The label is read first and shown second. */
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding-block: 1.25rem 1.75rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.site-stats__item > .ui-stat__figure {
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+  letter-spacing: var(--text-2xl--letter-spacing);
+}
+
+.site-facts__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem 2rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.site-facts__row:last-child {
+  border-bottom: 1px solid var(--color-line);
+}
+
+@media (width >= 48rem) {
+  .site-facts__row {
+    grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr);
+  }
+
+  .site-facts__label {
+    grid-row: span 2;
+  }
+
+  .site-facts__note {
+    grid-column: 2;
+  }
+}
+
+.site-facts__label {
+  padding-top: 0.5rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.site-facts__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.site-facts__note {
+  max-width: 62ch;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* --- "Ask us" -------------------------------------------------------------- */
+
+.site-ask {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1rem;
+  border: 1px solid color-mix(in oklab, var(--color-info) 28%, transparent);
+  border-radius: var(--radius-md);
+  background-color: var(--color-info-soft);
+  color: var(--color-ink);
+}
+
+.site-ask__icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.125rem;
+  color: var(--color-info);
+}
+
+.site-ask__title {
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.site-ask__text {
+  max-width: 62ch;
+  margin-top: 0.375rem;
+  font-size: var(--text-sm);
+}
+
+.site-ask .ui-btn--quiet {
+  color: var(--color-info);
+}
+
+/* --- Contact --------------------------------------------------------------- */
+
+.site-contact {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: start;
+}
+
+.site-contact__list {
+  width: 100%;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.site-contact__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 1.5rem;
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--color-line);
+}
+
+@media (width >= 30rem) {
+  .site-contact__row {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+  }
+}
+
+.site-contact__row dt {
+  display: flex;
+  align-self: start;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.site-contact__row dt > svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-tile);
+}
+
+.site-contact__link {
+  /* Inline, so a long address can wrap; the padding makes the line 44 px tall. */
+  display: inline-block;
+  padding-block: 0.5rem;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-variation-settings: var(--font-display--font-variation-settings);
+  font-size: var(--text-xl);
+  line-height: 1.75rem;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: transparent;
+  transition:
+    color var(--duration-quick) var(--ease-walk),
+    text-decoration-color var(--duration-quick) var(--ease-walk);
+}
+
+.site-contact__link:hover {
+  color: var(--color-accent);
+  text-decoration-color: currentColor;
+}
+
+.site-contact__link--email {
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.site-contact__note {
+  padding-block: 0.25rem 0.5rem;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.site-contact address {
+  padding-top: 0.625rem;
+  line-height: 1.7;
+}
+
+.site-contact address > span {
+  display: block;
+}
+
+.site-contact__maps {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: var(--text-sm);
+}
+
+/* --- Closing call to action ------------------------------------------------ */
+
+.site-enquire-band {
+  position: relative;
+  padding-block: var(--spacing-section-sm);
+  overflow: hidden;
+}
+
+/* The sky after sunset: a violet wash from above, the last warm light from below. */
+.site-enquire-band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(110% 90% at 88% 0%, rgb(141 127 166 / 0.24), transparent 62%),
+    radial-gradient(70% 80% at 0% 100%, rgb(176 86 58 / 0.16), transparent 60%);
+  pointer-events: none;
+}
+
+.site-enquire-band__inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 2rem;
+}
+
+@media (width >= 64rem) {
+  .site-enquire-band__inner {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .site-enquire-band__actions {
+    justify-content: flex-end;
+  }
+}
+
+.site-enquire-band__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.site-enquire-band__lead {
+  max-width: 46ch;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+}
+
+.site-enquire-band__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+/* --- Windows high contrast (forced colours) -------------------------------- */
+
+/* The roof line under the current page is a painted shape; say it with an underline instead. */
+@media (forced-colors: active) {
+  .site-header__link[aria-current],
+  .site-menu__link[aria-current] {
+    text-decoration-line: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  .site-header::before {
+    border-bottom-color: CanvasText;
+  }
+
+  /* Drawings keep their own colours in this mode, so the logo is told to use the system's. */
+  .site-logo {
+    --logo-accent: CanvasText;
+    color: CanvasText;
+  }
+}

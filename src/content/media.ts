@@ -68,7 +68,7 @@ function isOgImageId(id: string): id is OgImageId {
   return Object.hasOwn(ogImages, id);
 }
 
-/** A `srcset` value for one format: "/media/…/480.….avif 480w, …". */
+/** A `srcset` value for one format, e.g. "/media/dining/480.1a2b3c4d.avif 480w, ...". */
 export function toSrcSet(variants: readonly MediaVariant[]): string {
   return variants.map((variant) => `${variant.src} ${variant.width}w`).join(', ');
 }

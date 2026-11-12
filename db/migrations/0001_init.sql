@@ -210,7 +210,7 @@ comment on table app.units is
 comment on column app.units.code is
   'Stable lower-case identifier, unique within the property (for example "villa-3").';
 comment on column app.units.status is
-  'out_of_service keeps existing allocations but refuses new ones (trigger stay_allocations_unit_in_service, SQLSTATE SH001).';
+  'out_of_service keeps existing allocations but refuses new ones (trigger stay_allocations_2_unit_in_service, SQLSTATE SH001).';
 comment on column app.units.notes is 'Owner''s private notes about the unit.';
 comment on constraint units_room_type_fkey on app.units is
   'A unit and its room type always belong to the same property.';
@@ -549,31 +549,61 @@ create index stay_allocations_active_dates_idx
 create index stay_allocations_reservation_id_idx
   on app.stay_allocations (reservation_id) where reservation_id is not null;
 
-create function app.stay_allocations_serialise_writes() returns trigger
+-- Three BEFORE triggers guard every write to stay_allocations. PostgreSQL fires
+-- triggers of the same kind in name order, and here the order matters, so the
+-- names carry a number:
+--   1  the row must lie within its reservation's dates   (locks the reservation row)
+--   2  the unit must be in service                       (locks the unit row)
+--   3  wait for other writers of active allocations      (advisory lock)
+-- The advisory lock comes last on purpose: a writer that is still waiting for a
+-- reservation or unit row holds nothing another allocation writer needs, so the
+-- simple cases (two bookings for the same nights, a booking against a
+-- reservation someone else is editing) queue up and never deadlock.
+
+create function app.stay_allocations_guard_within_reservation() returns trigger
 language plpgsql
 set search_path = ''
 as $$
+declare
+  reservation_row record;
 begin
-  -- One transaction at a time may add or move active allocations; the others
-  -- queue here until it ends. Without the queue, two conflicting inserts made at
-  -- the same instant can each find the other's uncommitted row and wait for each
-  -- other, and PostgreSQL then ends one of them with 40P01 (deadlock_detected)
-  -- instead of the 23P01 the application handles. Queued, the later one always
-  -- meets a committed row and gets 23P01 from stay_allocations_no_overlap.
-  perform pg_advisory_xact_lock(hashtextextended('app.stay_allocations', 0));
+  if new.reservation_id is null then
+    return new;
+  end if;
+
+  -- FOR SHARE makes a concurrent change of the reservation's dates wait for
+  -- this transaction (and this one wait for it).
+  select r.reference, r.check_in, r.check_out
+    into reservation_row
+    from app.reservations r
+   where r.id = new.reservation_id
+     for share;
+
+  if found
+    and (new.starts_on < reservation_row.check_in or new.ends_on > reservation_row.check_out)
+  then
+    raise exception 'Allocation % to % falls outside reservation % (% to %).',
+      new.starts_on, new.ends_on,
+      reservation_row.reference, reservation_row.check_in, reservation_row.check_out
+      using errcode = 'SH002',
+            detail = 'An allocation of a reservation must lie within its check-in and check-out dates.',
+            hint = 'Change the reservation''s dates first, then write its allocations.',
+            schema = 'app',
+            table = 'stay_allocations',
+            column = 'starts_on';
+  end if;
+
   return new;
 end;
 $$;
 
-comment on function app.stay_allocations_serialise_writes() is
-  'Takes a transaction-level advisory lock so that writers of active allocations run one after another and the loser of a race always gets 23P01.';
+comment on function app.stay_allocations_guard_within_reservation() is
+  'Raises SH002 when a reservation allocation would start before check_in or end after check_out.';
 
-create trigger stay_allocations_serialise_writes
-  before insert or update of unit_id, starts_on, ends_on, is_active
+create trigger stay_allocations_1_within_reservation
+  before insert or update of reservation_id, starts_on, ends_on
   on app.stay_allocations
-  for each row
-  when (new.is_active)
-  execute function app.stay_allocations_serialise_writes();
+  for each row execute function app.stay_allocations_guard_within_reservation();
 
 create function app.stay_allocations_guard_unit_in_service() returns trigger
 language plpgsql
@@ -624,55 +654,36 @@ $$;
 comment on function app.stay_allocations_guard_unit_in_service() is
   'Raises SH001 when a write would make an out-of-service unit hold nights it does not already hold.';
 
-create trigger stay_allocations_unit_in_service
+create trigger stay_allocations_2_unit_in_service
   before insert or update of unit_id, starts_on, ends_on, is_active
   on app.stay_allocations
   for each row execute function app.stay_allocations_guard_unit_in_service();
 
-create function app.stay_allocations_guard_within_reservation() returns trigger
+create function app.stay_allocations_serialise_writes() returns trigger
 language plpgsql
 set search_path = ''
 as $$
-declare
-  reservation_row record;
 begin
-  if new.reservation_id is null then
-    return new;
-  end if;
-
-  -- FOR SHARE makes a concurrent change of the reservation's dates wait for
-  -- this transaction (and this one wait for it).
-  select r.reference, r.check_in, r.check_out
-    into reservation_row
-    from app.reservations r
-   where r.id = new.reservation_id
-     for share;
-
-  if found
-    and (new.starts_on < reservation_row.check_in or new.ends_on > reservation_row.check_out)
-  then
-    raise exception 'Allocation % to % falls outside reservation % (% to %).',
-      new.starts_on, new.ends_on,
-      reservation_row.reference, reservation_row.check_in, reservation_row.check_out
-      using errcode = 'SH002',
-            detail = 'An allocation of a reservation must lie within its check-in and check-out dates.',
-            hint = 'Change the reservation''s dates first, then write its allocations.',
-            schema = 'app',
-            table = 'stay_allocations',
-            column = 'starts_on';
-  end if;
-
+  -- One transaction at a time may add or move active allocations; the others
+  -- queue here until it ends. Without the queue, two conflicting inserts made at
+  -- the same instant can each find the other's uncommitted row and wait for each
+  -- other, and PostgreSQL then ends one of them with 40P01 (deadlock_detected)
+  -- instead of the 23P01 the application handles. Queued, the later one always
+  -- meets a committed row and gets 23P01 from stay_allocations_no_overlap.
+  perform pg_advisory_xact_lock(hashtextextended('app.stay_allocations', 0));
   return new;
 end;
 $$;
 
-comment on function app.stay_allocations_guard_within_reservation() is
-  'Raises SH002 when a reservation allocation would start before check_in or end after check_out.';
+comment on function app.stay_allocations_serialise_writes() is
+  'Takes a transaction-level advisory lock so that writers of active allocations run one after another and the loser of a race always gets 23P01.';
 
-create trigger stay_allocations_within_reservation
-  before insert or update of reservation_id, starts_on, ends_on
+create trigger stay_allocations_3_serialise_writes
+  before insert or update of unit_id, starts_on, ends_on, is_active
   on app.stay_allocations
-  for each row execute function app.stay_allocations_guard_within_reservation();
+  for each row
+  when (new.is_active)
+  execute function app.stay_allocations_serialise_writes();
 
 create function app.reservations_guard_allocations_within_dates() returns trigger
 language plpgsql

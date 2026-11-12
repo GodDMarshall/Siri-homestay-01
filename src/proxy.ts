@@ -8,7 +8,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const SESSION_COOKIE = 'sh_session';
 
-function contentSecurityPolicy(nonce: string, isDev: boolean): string {
+function contentSecurityPolicy(nonce: string, isDev: boolean, isHttps: boolean): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
@@ -24,14 +24,19 @@ function contentSecurityPolicy(nonce: string, isDev: boolean): string {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    ...(isDev ? [] : ['upgrade-insecure-requests']),
+    // Only over HTTPS. Sent over plain HTTP (a phone opening the PC's address
+    // during a local trial) it would rewrite every script and stylesheet
+    // request to https:// and the page would load without either.
+    ...(isHttps ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
 }
 
 export function proxy(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const isDev = process.env.NODE_ENV !== 'production';
-  const csp = contentSecurityPolicy(nonce, isDev);
+  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+  const isHttps = (forwardedProto ?? request.nextUrl.protocol.replace(':', '')) === 'https';
+  const csp = contentSecurityPolicy(nonce, isDev, isHttps);
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
@@ -41,8 +46,13 @@ export function proxy(request: NextRequest) {
   const isDashboard = pathname === '/admin' || pathname.startsWith('/admin/');
   const isLogin = pathname === '/admin/login';
 
+  // Only page loads are redirected. A form post without a session is let
+  // through so that the action's own session check answers it; redirecting a
+  // POST would replay it against the sign-in page.
+  const isPageLoad = request.method === 'GET' || request.method === 'HEAD';
+
   let response: NextResponse;
-  if (isDashboard && !isLogin && !request.cookies.has(SESSION_COOKIE)) {
+  if (isDashboard && !isLogin && isPageLoad && !request.cookies.has(SESSION_COOKIE)) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/admin/login';
     loginUrl.search = `?next=${encodeURIComponent(pathname + search)}`;
@@ -63,7 +73,7 @@ export const config = {
   matcher: [
     {
       source:
-        '/((?!_next/static|_next/image|media/|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml|manifest.webmanifest).*)',
+        '/((?!_next/static|_next/image|media/|favicon.ico|icon.svg|apple-icon|robots.txt|sitemap.xml|manifest.webmanifest).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },

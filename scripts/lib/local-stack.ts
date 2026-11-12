@@ -8,12 +8,7 @@ import { resolve } from 'node:path';
 import postgres from 'postgres';
 import { isLocalDatabaseUrl } from './env';
 import { ensureDatabase, startLocalPostgres } from './local-pg';
-import {
-  LOCAL_DATABASE_URL,
-  LOCAL_DB_DIR,
-  LOCAL_DB_NAME,
-  LOCAL_DB_PORT,
-} from './local-config';
+import { LOCAL_DATABASE_URL, LOCAL_DB_DIR, LOCAL_DB_NAME, LOCAL_DB_PORT } from './local-config';
 import { applyMigrations } from './migrations';
 
 function portOpen(port: number): Promise<boolean> {

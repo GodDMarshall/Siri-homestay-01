@@ -1,0 +1,240 @@
+/* Styles of the motion test bench (/lab/cinema). Not part of the public site. */
+
+.page {
+  min-height: 100vh;
+  background-color: var(--color-forest-950, #0d1712);
+  color: var(--color-plaster-50, #f7f3ea);
+}
+
+.intro,
+.block {
+  max-width: var(--container-page, 76rem);
+  margin-inline: auto;
+  padding: var(--spacing-section-sm, 2.5rem) var(--spacing-gutter, 1.5rem);
+}
+
+.intro h1 {
+  font-size: var(--text-4xl, 2.5rem);
+  line-height: 1.1;
+}
+
+.block h2 {
+  margin-bottom: 0.5rem;
+  font-size: var(--text-2xl, 1.5rem);
+}
+
+.note {
+  max-width: 44rem;
+  margin: 0.75rem 0 1.5rem;
+  color: var(--color-plaster-300, #d4c7ad);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.panel {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid rgb(247 243 234 / 0.2);
+  border-radius: var(--radius-md, 8px);
+}
+
+.fieldset {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fieldset legend {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.choice {
+  min-width: 5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgb(247 243 234 / 0.5);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+
+.choice[aria-pressed='true'] {
+  background-color: var(--color-plaster-50, #f7f3ea);
+  color: var(--color-forest-950, #0d1712);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.readout dt {
+  color: var(--color-plaster-300, #d4c7ad);
+  font-size: var(--text-xs, 0.8125rem);
+}
+
+.readout dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.frame {
+  position: relative;
+  height: min(72vh, 46rem);
+  overflow: hidden;
+  border-radius: var(--radius-md, 8px);
+}
+
+.progress {
+  position: absolute;
+  top: calc(var(--spacing-header, 4.25rem) + 1rem);
+  right: var(--spacing-gutter, 1.5rem);
+  z-index: 5;
+  margin: 0;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-sm, 4px);
+  background-color: rgb(9 17 13 / 0.8);
+  color: var(--color-plaster-50, #f7f3ea);
+  font-size: var(--text-sm, 0.875rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.progressBar {
+  display: block;
+  height: 2px;
+  margin-top: 0.375rem;
+  background-color: var(--color-bamboo-300, #e2cb7c);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.5rem;
+}
+
+.door {
+  display: block;
+  border-radius: var(--radius-md, 8px);
+  overflow: hidden;
+  background-color: var(--color-forest-900, #13231b);
+  color: inherit;
+  text-decoration: none;
+}
+
+.doorPhoto {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+}
+
+.doorText {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.125rem 1.25rem;
+}
+
+.doorText strong {
+  font-family: var(--font-display, Georgia, serif);
+  font-size: var(--text-xl, 1.25rem);
+  font-weight: 400;
+}
+
+.doorText span {
+  color: var(--color-plaster-300, #d4c7ad);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.caption h2,
+.caption p {
+  margin: 0;
+}
+
+.caption h2 {
+  font-size: var(--text-3xl, 2rem);
+  line-height: 1.15;
+}
+
+.caption p {
+  margin-top: 0.5rem;
+  max-width: 34rem;
+}
+
+.heroFull {
+  position: relative;
+  height: 100vh;
+  height: 100lvh;
+}
+
+.heroInset {
+  position: relative;
+  width: min(72rem, 92vw);
+  height: 64vh;
+  margin: 6rem auto 0;
+  overflow: hidden;
+  border-radius: var(--radius-md, 8px);
+}
+
+.heroPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.heroText {
+  position: absolute;
+  left: var(--spacing-gutter, 1.5rem);
+  bottom: 2.5rem;
+  max-width: 36rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1rem;
+  background-color: rgb(9 17 13 / 0.7);
+  box-shadow: 0 0 3rem 2.25rem rgb(9 17 13 / 0.7);
+}
+
+.heroText h1 {
+  font-size: var(--text-4xl, 2.5rem);
+  line-height: 1.1;
+}
+
+.back {
+  display: inline-block;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  color: var(--color-bamboo-300, #e2cb7c);
+  font-weight: 600;
+}
+
+.footer {
+  display: grid;
+  gap: 1.5rem;
+}

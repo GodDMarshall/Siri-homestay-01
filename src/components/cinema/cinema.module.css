@@ -1,0 +1,873 @@
+/*
+ * Styles of the motion engine (src/components/cinema). Colours, type and easing come from the
+ * design tokens in src/app/globals.css; every var() carries the token's value as a fallback so a
+ * cinema component still looks right on a page that does not load them.
+ *
+ * Layout by tier is decided here, not in script, so the HTML the server sends is already laid out
+ * the way it will stay:
+ *
+ *  - the cinematic layout (pinned stages, layered photographs) is the default;
+ *  - the "lite" lengths apply under html[data-motion='lite'] and, before the tier is known, on
+ *    touch and small screens;
+ *  - the still layout (ordinary sections) applies under html[data-motion='still'] and, before the
+ *    tier is known or without script, with prefers-reduced-motion or scripting: none.
+ */
+
+/* --- Scroll scene ----------------------------------------------------------------------- */
+
+.scene {
+  position: relative;
+  height: calc(var(--scene-length, 2.5) * 100vh);
+  height: calc(var(--scene-length, 2.5) * 100lvh);
+  background-color: var(--color-forest-950, #0d1712);
+  color: var(--color-plaster-50, #f7f3ea);
+}
+
+.sceneStage {
+  /* Scroll progress, 0 to 1. Script overwrites it inline; 0 is what the server-rendered page shows. */
+  --p: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  /* The large viewport: the picture reaches under a phone's collapsing address bar, no gap. */
+  height: 100lvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+:global(html[data-motion='lite']) .scene {
+  height: calc(var(--scene-length-lite, 2) * 100vh);
+  height: calc(var(--scene-length-lite, 2) * 100lvh);
+}
+
+@media (pointer: coarse), (hover: none), (max-width: 767px) {
+  :global(html:not([data-motion])) .scene {
+    height: calc(var(--scene-length-lite, 2) * 100vh);
+    height: calc(var(--scene-length-lite, 2) * 100lvh);
+  }
+}
+
+/* --- Depth stage ------------------------------------------------------------------------ */
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-forest-950, #0d1712);
+}
+
+.stageFill {
+  position: absolute;
+  inset: 0;
+}
+
+.stageFlow {
+  width: 100%;
+  aspect-ratio: var(--ar, 1.5);
+}
+
+.stageLayers {
+  position: absolute;
+  inset: 0;
+}
+
+/*
+ * One still photograph. It is enlarged by the same fixed amount ("overscan", --o) as the canvas
+ * that fades in over it, about the same point, so the two coincide. Script replaces the transform
+ * when it moves the photograph itself (no WebGL).
+ */
+.stageLayer {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  transform: scale(var(--o, 1));
+  transform-origin: calc(var(--ox, 0.5) * 100%) calc(var(--oy, 0.5) * 100%);
+  will-change: transform;
+}
+
+/* In a sequence only the first photograph shows until script takes over. */
+.stageSequence .stageLayer + .stageLayer {
+  opacity: 0;
+}
+
+.stagePhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stageLayerCaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.stageCanvasHost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.stageCanvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 600ms var(--ease-walk, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.stage[data-gl='on'] .stageCanvas {
+  opacity: 1;
+}
+
+/* Hotspots: a layer the size of the stage that moves with the photograph's overscan. */
+.stageOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  container-type: size;
+  transform: scale(var(--o, 1));
+  transform-origin: calc(var(--ox, 0.5) * 100%) calc(var(--oy, 0.5) * 100%);
+  pointer-events: none;
+}
+
+.stageOverlay > * {
+  pointer-events: auto;
+}
+
+/* --- Scene caption ---------------------------------------------------------------------- */
+
+.caption {
+  --t-in: clamp(0, (var(--p, 0) - var(--from, -1)) / var(--fade, 0.08), 1);
+  --t-out: clamp(0, (var(--to, 2) + var(--fade, 0.08) - var(--p, 0)) / var(--fade, 0.08), 1);
+  position: absolute;
+  z-index: 3;
+  max-width: min(40rem, calc(100% - 2 * var(--spacing-gutter, 1.5rem)));
+  opacity: min(var(--t-in), var(--t-out));
+  transform: translate3d(0, calc((1 - var(--t-in)) * 1.75rem - (1 - var(--t-out)) * 1.25rem), 0);
+  color: var(--color-plaster-50, #f7f3ea);
+  will-change: opacity, transform;
+}
+
+/* Reached by keyboard while it is scrolled out: show it rather than focus something invisible. */
+.caption:focus-within {
+  opacity: 1;
+  transform: none;
+}
+
+/*
+ * The scrim: a dark pane exactly behind the text with a wide feathered edge. At 0.7 it keeps
+ * plaster text above 4.5:1 even on a white wall or a bright window.
+ */
+.captionBody {
+  padding: 0.25rem 0.5rem;
+  border-radius: 1rem;
+  background-color: rgb(9 17 13 / 0.7);
+  box-shadow: 0 0 3.5rem 2.75rem rgb(9 17 13 / 0.7);
+  text-shadow: 0 1px 2px rgb(9 17 13 / 0.6);
+}
+
+.captionBottomLeft {
+  left: var(--spacing-gutter, 1.5rem);
+  bottom: calc(clamp(2.5rem, 9vh, 6rem) + 100lvh - 100svh);
+}
+
+.captionBottomCenter {
+  left: 50%;
+  bottom: calc(clamp(2.5rem, 9vh, 6rem) + 100lvh - 100svh);
+  width: max-content;
+  margin-left: calc(min(40rem, 100% - 2 * var(--spacing-gutter, 1.5rem)) / -2);
+  text-align: center;
+}
+
+.captionBottomRight {
+  right: var(--spacing-gutter, 1.5rem);
+  bottom: calc(clamp(2.5rem, 9vh, 6rem) + 100lvh - 100svh);
+}
+
+.captionCenter {
+  left: 50%;
+  top: 50%;
+  width: max-content;
+  margin-left: calc(min(40rem, 100% - 2 * var(--spacing-gutter, 1.5rem)) / -2);
+  margin-top: -4rem;
+  text-align: center;
+}
+
+.captionCenterLeft {
+  left: var(--spacing-gutter, 1.5rem);
+  top: 50%;
+  margin-top: -4rem;
+}
+
+.captionTopLeft {
+  left: var(--spacing-gutter, 1.5rem);
+  top: calc(var(--spacing-header, 4.25rem) + clamp(1.5rem, 6vh, 4rem));
+}
+
+/* --- Letterbox -------------------------------------------------------------------------- */
+
+.letterbox {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.letterboxTop,
+.letterboxBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* A hair over half, so the two bars meet without a seam while closed. */
+  height: 50.5%;
+  background-color: var(--color-forest-975, #09110d);
+  will-change: transform;
+  animation: letterbox-open var(--bar-duration, 1800ms)
+    var(--ease-walk, cubic-bezier(0.22, 1, 0.36, 1)) var(--bar-delay, 300ms) both;
+}
+
+.letterboxTop {
+  top: 0;
+  transform-origin: 50% 0;
+}
+
+.letterboxBottom {
+  bottom: 0;
+  transform-origin: 50% 100%;
+}
+
+@keyframes letterbox-open {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(var(--bar-rest, 0));
+  }
+}
+
+/* --- Film grain ------------------------------------------------------------------------- */
+
+.grain {
+  position: absolute;
+  /* Larger than its box, so jogging it about never shows an edge. */
+  inset: -5rem;
+  z-index: 2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+  opacity: var(--grain, 0.1);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.grainFixed {
+  position: fixed;
+  z-index: var(--z-raised, 10);
+}
+
+/* Only the full tier animates the grain, and only while its scene is on screen. */
+:global(html[data-motion='full']) .grain {
+  will-change: transform;
+  animation: grain-jog 0.8s steps(1, end) infinite;
+}
+
+:global(html[data-motion='full']) .scene:not([data-active]) .grain {
+  animation-play-state: paused;
+}
+
+/* Blending a full-screen layer is costly on phones: plain, fainter grain there. */
+:global(html[data-motion='lite']) .grain {
+  opacity: calc(var(--grain, 0.1) * 0.6);
+  mix-blend-mode: normal;
+}
+
+@keyframes grain-jog {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  12.5% {
+    transform: translate3d(-3.1rem, 1.7rem, 0);
+  }
+  25% {
+    transform: translate3d(2.3rem, -2.9rem, 0);
+  }
+  37.5% {
+    transform: translate3d(-1.3rem, -3.7rem, 0);
+  }
+  50% {
+    transform: translate3d(3.9rem, 2.6rem, 0);
+  }
+  62.5% {
+    transform: translate3d(-4.2rem, -0.9rem, 0);
+  }
+  75% {
+    transform: translate3d(1.1rem, 3.8rem, 0);
+  }
+  87.5% {
+    transform: translate3d(-2.6rem, 3.1rem, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* --- Scroll cue ------------------------------------------------------------------------- */
+
+.scrollCue {
+  position: absolute;
+  left: 50%;
+  bottom: calc(1.25rem + 100lvh - 100svh);
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin-left: -3rem;
+  width: 6rem;
+  opacity: clamp(0, 1 - var(--p, 0) * 14, 1);
+  color: var(--color-plaster-50, #f7f3ea);
+  font-size: var(--text-2xs, 0.75rem);
+  font-weight: 600;
+  letter-spacing: var(--tracking-eyebrow, 0.2em);
+  text-transform: uppercase;
+  text-shadow: 0 1px 6px rgb(9 17 13 / 0.9);
+  pointer-events: none;
+}
+
+.scrollCueLine {
+  width: 1px;
+  height: 2.5rem;
+  background-color: currentColor;
+  box-shadow: 0 0 6px rgb(9 17 13 / 0.9);
+  transform-origin: 50% 0;
+  animation: scroll-cue 2.6s var(--ease-walk, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
+}
+
+.scene:not([data-active]) .scrollCueLine {
+  animation-play-state: paused;
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+
+/* --- Hotspot ---------------------------------------------------------------------------- */
+
+/*
+ * Positioned in the photograph's own coordinates. --dw and --dh are the size at which the whole
+ * photograph is drawn to cover the stage (object-fit: cover), so the point lands on the same
+ * detail of the picture at every screen shape. --ar, --fx and --fy are inherited from the stage.
+ */
+.hotspot {
+  --dw: max(100cqw, 100cqh * var(--ar, 1.5));
+  --dh: max(100cqh, 100cqw / var(--ar, 1.5));
+  position: absolute;
+  left: calc((100cqw - var(--dw)) * var(--fx, 0.5) + var(--x, 0.5) * var(--dw));
+  top: calc((100cqh - var(--dh)) * var(--fy, 0.5) + var(--y, 0.5) * var(--dh));
+  display: grid;
+  place-items: center;
+  /* 44 px: the smallest comfortable touch target. */
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -1.375rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-plaster-50, #f7f3ea);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  /* Slides with the parallax like the thing it marks: --look-* is the shift per unit of depth. */
+  transform: translate3d(
+    calc(var(--look-x, 0px) * (var(--d, var(--focal, 0.5)) - var(--focal, 0.5))),
+    calc(var(--look-y, 0px) * (var(--d, var(--focal, 0.5)) - var(--focal, 0.5))),
+    0
+  );
+}
+
+.hotspotDot {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background-color: var(--color-plaster-50, #f7f3ea);
+  box-shadow:
+    0 0 0 0.4rem rgb(247 243 234 / 0.3),
+    0 0 0 1px rgb(13 23 18 / 0.55),
+    0 2px 10px rgb(9 17 13 / 0.6);
+  transition: transform var(--duration-base, 320ms) var(--ease-walk, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.hotspot:hover .hotspotDot,
+.hotspot:focus-visible .hotspotDot {
+  transform: scale(1.25);
+}
+
+.hotspotLabel {
+  position: absolute;
+  left: calc(100% + 0.25rem);
+  top: 50%;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background-color: rgb(13 23 18 / 0.86);
+  color: var(--color-plaster-50, #f7f3ea);
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(-0.375rem, -50%, 0);
+  transition:
+    opacity var(--duration-base, 320ms) var(--ease-walk, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform var(--duration-base, 320ms) var(--ease-walk, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: none;
+}
+
+.hotspotLeft .hotspotLabel {
+  left: auto;
+  right: calc(100% + 0.25rem);
+  transform: translate3d(0.375rem, -50%, 0);
+}
+
+.hotspot:hover .hotspotLabel,
+.hotspot:focus-visible .hotspotLabel {
+  opacity: 1;
+  transform: translate3d(0, -50%, 0);
+}
+
+/* Nothing hovers on a touch screen: the label is always there. */
+@media (hover: none) {
+  .hotspotLabel {
+    opacity: 1;
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+/* --- Motion and tilt switches ----------------------------------------------------------- */
+
+.motionToggle {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+.motionSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 4px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.motionSwitch[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.motionTrack {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  transition: background-color var(--duration-quick, 160ms) linear;
+}
+
+.motionThumb {
+  position: absolute;
+  top: 50%;
+  left: 0.1875rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: -0.4375rem;
+  border-radius: 50%;
+  background-color: currentColor;
+  transition: transform var(--duration-quick, 160ms)
+    var(--ease-walk, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.motionSwitch[aria-checked='true'] .motionTrack {
+  background-color: color-mix(in srgb, currentColor 28%, transparent);
+}
+
+.motionSwitch[aria-checked='true'] .motionThumb {
+  transform: translateX(1.3125rem);
+}
+
+.motionLabel {
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+}
+
+.motionHint {
+  margin: 0;
+  max-width: 28rem;
+  font-size: var(--text-xs, 0.8125rem);
+  line-height: 1.5;
+  opacity: 0.82;
+}
+
+.tiltToggle {
+  display: grid;
+  gap: 0.375rem;
+  justify-items: start;
+}
+
+.tiltButton {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  border: 1px solid rgb(247 243 234 / 0.65);
+  border-radius: 999px;
+  background-color: rgb(13 23 18 / 0.72);
+  color: var(--color-plaster-50, #f7f3ea);
+  font: inherit;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tiltButton[aria-pressed='true'] {
+  background-color: var(--color-plaster-50, #f7f3ea);
+  color: var(--color-forest-950, #0d1712);
+}
+
+.tiltNote {
+  margin: 0;
+  font-size: var(--text-xs, 0.8125rem);
+}
+
+.tiltNote:empty {
+  display: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+/* --- Doorway transition ----------------------------------------------------------------- */
+
+/*
+ * Everything in the overlay is positioned once and then moved only by Web Animations on
+ * transform and opacity (src/lib/cinema/doorway-run.ts), so the whole journey runs on the
+ * compositor. The overlay swallows clicks: any second click or tap ends the transition.
+ */
+.doorway {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-cinema, 70);
+  overflow: hidden;
+  contain: strict;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.doorwayBackdrop {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-forest-950, #0d1712);
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* One of two nested boxes that together make a moving rectangular clip (door-camera.ts). */
+.doorwayClip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  will-change: transform, opacity;
+}
+
+/*
+ * A photograph in the overlay. The transform is animated on the <img> itself: an image that is
+ * its own layer is composited straight from the decoded bitmap, with nothing to repaint as the
+ * clip around it opens and nothing to blur as the camera pushes in.
+ */
+.doorwayImage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.doorwaySharp {
+  opacity: 0;
+  transition: opacity 180ms linear;
+}
+
+.doorwayExteriorVeil,
+.doorwayRoomVeil {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+}
+
+/*
+ * Walking in from daylight: the outside burns out; the doorway is a dark opening out of which
+ * the room comes up, dim at first.
+ */
+.doorway[data-light='day'] .doorwayExteriorVeil {
+  background-color: #fff6e3;
+}
+
+.doorway[data-light='day'] .doorwayOpening,
+.doorway[data-light='day'] .doorwayRoomVeil {
+  background-color: var(--color-forest-950, #0d1712);
+}
+
+/* Walking in from the night: the outside falls to black; the lit doorway glares at first. */
+.doorway[data-light='night'] .doorwayExteriorVeil {
+  background-color: #05080a;
+}
+
+.doorway[data-light='night'] .doorwayOpening,
+.doorway[data-light='night'] .doorwayRoomVeil {
+  background-color: #fff1d0;
+}
+
+/* --- The still layout ------------------------------------------------------------------- */
+
+/*
+ * Ordinary sections: nothing pinned, nothing layered, nothing moving. The same rules are given
+ * twice, once for the tier the visitor ended up on and once for the page before script has run.
+ */
+
+:global(html[data-motion='still']) .scene {
+  height: auto;
+}
+
+:global(html[data-motion='still']) .sceneStage {
+  position: relative;
+  height: auto;
+  overflow: visible;
+}
+
+:global(html[data-motion='still']) .stageFill {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  aspect-ratio: var(--ar, 1.5);
+  max-height: 100vh;
+}
+
+:global(html[data-motion='still']) .stageLayer {
+  transform: none;
+}
+
+:global(html[data-motion='still']) .stageOverlay {
+  transform: none;
+}
+
+:global(html[data-motion='still']) .stageCanvasHost {
+  display: none;
+}
+
+:global(html[data-motion='still']) .stageSequence {
+  aspect-ratio: auto;
+  max-height: none;
+  overflow: visible;
+  background-color: transparent;
+}
+
+:global(html[data-motion='still']) .stageSequence .stageLayers {
+  position: static;
+  display: grid;
+  gap: var(--spacing-section-sm, 2.5rem);
+}
+
+:global(html[data-motion='still']) .stageSequence .stageLayer {
+  position: relative;
+  inset: auto;
+  opacity: 1;
+}
+
+:global(html[data-motion='still']) .stageSequence .stagePhoto {
+  position: relative;
+  inset: auto;
+  height: auto;
+  aspect-ratio: var(--ar, 1.5);
+  max-height: 100vh;
+}
+
+:global(html[data-motion='still']) .stageSequence .stageLayerCaption {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0.75rem var(--spacing-gutter, 1.5rem) 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  color: var(--color-plaster-300, #d4c7ad);
+  font-size: var(--text-xs, 0.8125rem);
+}
+
+:global(html[data-motion='still']) .caption {
+  position: relative;
+  inset: auto;
+  max-width: var(--container-reading, 44rem);
+  margin-inline: auto;
+  padding: var(--spacing-section-sm, 2.5rem) var(--spacing-gutter, 1.5rem);
+  opacity: 1;
+  transform: none;
+  text-align: start;
+}
+
+:global(html[data-motion='still']) .captionBody {
+  background-color: transparent;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:global(html[data-motion='still']) .letterbox {
+  display: none;
+}
+
+:global(html[data-motion='still']) .grain {
+  display: none;
+}
+
+:global(html[data-motion='still']) .scrollCue {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .scene {
+    height: auto;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .sceneStage {
+    position: relative;
+    height: auto;
+    overflow: visible;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .stageFill {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: var(--ar, 1.5);
+    max-height: 100vh;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .stageLayer {
+    transform: none;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .stageOverlay {
+    transform: none;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .stageCanvasHost {
+    display: none;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .stageSequence {
+    aspect-ratio: auto;
+    max-height: none;
+    overflow: visible;
+    background-color: transparent;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .stageSequence .stageLayers {
+    position: static;
+    display: grid;
+    gap: var(--spacing-section-sm, 2.5rem);
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .stageSequence .stageLayer {
+    position: relative;
+    inset: auto;
+    opacity: 1;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .stageSequence .stagePhoto {
+    position: relative;
+    inset: auto;
+    height: auto;
+    aspect-ratio: var(--ar, 1.5);
+    max-height: 100vh;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite']))
+    .stageSequence
+    .stageLayerCaption {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0.75rem var(--spacing-gutter, 1.5rem) 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    color: var(--color-plaster-300, #d4c7ad);
+    font-size: var(--text-xs, 0.8125rem);
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .caption {
+    position: relative;
+    inset: auto;
+    max-width: var(--container-reading, 44rem);
+    margin-inline: auto;
+    padding: var(--spacing-section-sm, 2.5rem) var(--spacing-gutter, 1.5rem);
+    opacity: 1;
+    transform: none;
+    text-align: start;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .captionBody {
+    background-color: transparent;
+    box-shadow: none;
+    text-shadow: none;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .letterbox {
+    display: none;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .grain {
+    display: none;
+  }
+
+  :global(html:not([data-motion='full']):not([data-motion='lite'])) .scrollCue {
+    display: none;
+  }
+}

@@ -1,1 +1,560 @@
 @import 'tailwindcss';
+/* Component styles. Utilities on an element always win over these. */
+@import '../components/ui/ui.css' layer(components);
+@import '../components/site/site.css' layer(components);
+
+/*
+ * Siri Homestay design tokens.
+ *
+ * Colour comes from the property's own materials (see docs/DESIGN_SYSTEM.md).
+ * The palette and the two surface mappings are mirrored in
+ * src/components/ui/tokens.ts; tests/unit/design fails when the two drift apart.
+ *
+ * `static` keeps every token in the stylesheet even when no utility uses it yet,
+ * because the motion engine and inline styles read them as CSS variables.
+ */
+@theme static {
+  /* Palette: only these colours exist. The Tailwind defaults are removed on purpose. */
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+
+  /* The ridge and the canopy. */
+  --color-forest-975: #09110d;
+  --color-forest-950: #0d1712;
+  --color-forest-900: #13231b;
+  --color-forest-800: #1c3528;
+  --color-forest-700: #264a36;
+  --color-forest-600: #2f5a41;
+  --color-forest-500: #47795c;
+  --color-forest-400: #6f9c82;
+  --color-forest-300: #9dbdaa;
+  --color-forest-200: #c6d9cd;
+  --color-forest-100: #e3ede6;
+
+  /* Bamboo culms, and lamplight on them. */
+  --color-bamboo-900: #3a2f0a;
+  --color-bamboo-800: #5a480c;
+  --color-bamboo-700: #6f5a10;
+  --color-bamboo-600: #a3861f;
+  --color-bamboo-500: #c5a332;
+  --color-bamboo-400: #d4b853;
+  --color-bamboo-300: #e2cb7c;
+  --color-bamboo-200: #eedfa9;
+  --color-bamboo-100: #f7efd3;
+
+  /* Roof tiles. */
+  --color-terracotta-900: #3a1c12;
+  --color-terracotta-800: #6f311c;
+  --color-terracotta-700: #934429;
+  --color-terracotta-600: #b0563a;
+  --color-terracotta-500: #c66f52;
+  --color-terracotta-300: #e6a993;
+  --color-terracotta-200: #f0c9ba;
+  --color-terracotta-100: #f7e2d9;
+
+  /* Red earth. */
+  --color-laterite-700: #7a3f27;
+
+  /* Villa walls and paving stone. */
+  --color-plaster-0: #fffdf8;
+  --color-plaster-50: #f7f3ea;
+  --color-plaster-100: #f0eadc;
+  --color-plaster-200: #e6dcc8;
+  --color-plaster-300: #d4c7ad;
+  --color-plaster-400: #b3a68a;
+  --color-plaster-500: #857d68;
+
+  /* The sky after sunset. */
+  --color-dusk-900: #191a2c;
+  --color-dusk-800: #262640;
+  --color-dusk-700: #3b3558;
+  --color-dusk-600: #5b5078;
+  --color-dusk-400: #8d7fa6;
+  --color-dusk-300: #ada2c2;
+  --color-dusk-200: #cbc3da;
+  --color-dusk-100: #e9e5f0;
+
+  /* Green-greys for quiet text: lichen on stone. */
+  --color-lichen-700: #3f4d44;
+  --color-lichen-600: #56625a;
+  --color-lichen-500: #6f7d72;
+  --color-lichen-400: #8a988c;
+  --color-lichen-300: #b7c2b6;
+
+  /*
+   * Semantic colours. These are the day values and the page default; the classes
+   * .surface-night and .surface-day further down re-point them for a subtree.
+   * Components use only these, so they work on both surfaces.
+   */
+  --color-ground: var(--color-plaster-50);
+  --color-raised: var(--color-plaster-0);
+  --color-sunken: var(--color-plaster-100);
+  --color-ink: var(--color-forest-950);
+  --color-ink-muted: var(--color-lichen-700);
+  --color-ink-subtle: var(--color-lichen-600);
+  --color-line: var(--color-plaster-300);
+  --color-line-strong: var(--color-plaster-500);
+  --color-accent: var(--color-forest-600);
+  --color-accent-strong: var(--color-forest-800);
+  --color-action: var(--color-forest-800);
+  --color-action-hover: var(--color-forest-700);
+  --color-on-action: var(--color-plaster-50);
+  --color-focus: var(--color-forest-800);
+  --color-focus-halo: var(--color-plaster-0);
+  --color-info: var(--color-dusk-700);
+  --color-info-soft: var(--color-dusk-100);
+  --color-success: var(--color-forest-700);
+  --color-success-soft: var(--color-forest-100);
+  --color-warning: var(--color-bamboo-800);
+  --color-warning-soft: var(--color-bamboo-100);
+  --color-danger: var(--color-terracotta-700);
+  --color-danger-soft: var(--color-terracotta-100);
+  --color-tile: var(--color-terracotta-600);
+
+  /* Type. Fraunces carries the voice, Manrope carries the information. */
+  --font-display:
+    'Fraunces Variable', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-display--font-variation-settings: 'SOFT' 50, 'WONK' 0;
+  --font-sans:
+    'Manrope Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+
+  /*
+   * Type scale. Sizes from `base` up are fluid between a 360 px and a 1440 px
+   * viewport; the rem part keeps them responsive to the reader's own font size.
+   */
+  --text-*: initial;
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.4;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.55;
+  --text-base: clamp(1rem, 0.9792rem + 0.0926vw, 1.0625rem);
+  --text-base--line-height: 1.65;
+  --text-lg: clamp(1.125rem, 1.0833rem + 0.1852vw, 1.25rem);
+  --text-lg--line-height: 1.6;
+  --text-xl: clamp(1.25rem, 1.1667rem + 0.3704vw, 1.5rem);
+  --text-xl--line-height: 1.4;
+  --text-2xl: clamp(1.5rem, 1.3542rem + 0.6481vw, 1.9375rem);
+  --text-2xl--line-height: 1.25;
+  --text-2xl--letter-spacing: -0.01em;
+  --text-3xl: clamp(1.875rem, 1.625rem + 1.1111vw, 2.625rem);
+  --text-3xl--line-height: 1.15;
+  --text-3xl--letter-spacing: -0.015em;
+  --text-4xl: clamp(2.25rem, 1.8333rem + 1.8519vw, 3.5rem);
+  --text-4xl--line-height: 1.08;
+  --text-4xl--letter-spacing: -0.02em;
+  --text-5xl: clamp(2.75rem, 2.0417rem + 3.1481vw, 4.875rem);
+  --text-5xl--line-height: 1.02;
+  --text-5xl--letter-spacing: -0.025em;
+  --text-6xl: clamp(3.25rem, 2.1667rem + 4.8148vw, 6.5rem);
+  --text-6xl--line-height: 0.98;
+  --text-6xl--letter-spacing: -0.03em;
+
+  --tracking-caps: 0.12em;
+  --tracking-eyebrow: 0.2em;
+
+  /* Spacing rhythm on the 4 px grid, plus the fluid page measures. */
+  --spacing-gutter: clamp(1.25rem, 0.6667rem + 2.5926vw, 3rem);
+  --spacing-section: clamp(4rem, 2.3333rem + 7.4074vw, 9rem);
+  --spacing-section-sm: clamp(2.5rem, 1.5rem + 4.4444vw, 5.5rem);
+  --spacing-header: 4.25rem;
+
+  --container-reading: 44rem;
+  --container-page: 76rem;
+  --container-wide: 92rem;
+
+  /* The desktop navigation needs this much room; below it the menu is a dialog. */
+  --breakpoint-nav: 64rem;
+
+  /* Radii: crisp like the gables, never bubbly. Buttons and chips are full pills. */
+  --radius-*: initial;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 24px;
+
+  /* Shadows are tinted with the forest ground so they sit in the palette. */
+  --shadow-*: initial;
+  --shadow-sm: 0 1px 2px rgb(13 23 18 / 0.08), 0 1px 1px rgb(13 23 18 / 0.04);
+  --shadow-md: 0 2px 4px rgb(13 23 18 / 0.05), 0 10px 24px -8px rgb(13 23 18 / 0.16);
+  --shadow-lg: 0 4px 8px rgb(13 23 18 / 0.06), 0 28px 56px -16px rgb(13 23 18 / 0.3);
+  /* Lamplight: the glow of a wall lamp, for the primary action on night. */
+  --shadow-lamp: 0 0 0 1px rgb(226 203 124 / 0.24), 0 10px 40px -10px rgb(226 203 124 / 0.4);
+
+  /* Motion: one curve, slow and continuous, like walking. Nothing bounces. */
+  --ease-*: initial;
+  --ease-walk: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-timing-function: var(--ease-walk);
+  --default-transition-duration: 320ms;
+  --duration-quick: 160ms;
+  --duration-base: 320ms;
+  --duration-slow: 640ms;
+  --duration-scene: 1200ms;
+
+  /* Layers, lowest to highest. Native dialogs sit in the browser's top layer above all of these. */
+  --z-raised: 10;
+  --z-sticky: 30;
+  --z-header: 50;
+  --z-cinema: 70;
+  --z-toast: 90;
+  --z-skip: 100;
+}
+
+@layer base {
+  html {
+    /* The header and footer are night, so the area beyond either end of the page is too. */
+    background-color: var(--color-forest-950);
+    color-scheme: light;
+    scroll-padding-top: calc(var(--spacing-header) + 1.5rem);
+    /* A modal dialog locks scrolling; the reserved gutter keeps the page from jumping. */
+    scrollbar-gutter: stable;
+    scrollbar-color: var(--color-lichen-500) var(--color-forest-950);
+  }
+
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-weight: 450;
+    font-synthesis: none;
+    font-optical-sizing: auto;
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :root {
+    /* The logo's two colours on the default (day) surface; the surface classes re-point them. */
+    --logo-ink: var(--color-forest-800);
+    --logo-accent: var(--color-bamboo-700);
+  }
+
+  @media (width >= 64rem) {
+    :root {
+      --spacing-header: 5rem;
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display--font-variation-settings);
+    font-weight: 400;
+    text-wrap: balance;
+  }
+
+  /* Manrope has no italic: emphasis borrows the Fraunces italic instead of a slanted fake. */
+  em,
+  i,
+  cite,
+  dfn {
+    font-family: var(--font-display);
+    font-variation-settings: var(--font-display--font-variation-settings);
+    font-style: italic;
+    /* At text sizes the Fraunces italic runs darker than Manrope beside it. */
+    font-weight: 380;
+  }
+
+  address {
+    font-style: normal;
+  }
+
+  /*
+   * A bare link in text looks like a link: coloured and underlined, so it is not
+   * told apart by colour alone. A link that carries a class (navigation, buttons,
+   * cards) styles itself. The `link` utility gives the same look on demand.
+   */
+  a:not([class]) {
+    color: var(--color-accent);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+  }
+
+  a:not([class]):hover {
+    color: var(--color-accent-strong);
+    text-decoration-color: currentColor;
+  }
+
+  b,
+  strong {
+    font-weight: 700;
+  }
+
+  ::selection {
+    background-color: var(--color-bamboo-300);
+    color: var(--color-forest-950);
+    text-shadow: none;
+  }
+
+  /*
+   * One focus style everywhere: a ring in the surface's focus colour, set off from
+   * the element and wrapped in a halo of the opposite tone, so it stays visible on
+   * plaster, on forest and over photographs.
+   */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--color-focus-halo);
+  }
+
+  /* Targets of the skip link and of programmatic focus are not controls: no ring. */
+  [tabindex='-1']:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  button,
+  [role='button'],
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  ::placeholder {
+    color: var(--color-ink-subtle);
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Surfaces. Put one of these on a section (or on <body>) and everything inside
+ * that uses semantic colours follows.
+ * ------------------------------------------------------------------------- */
+
+@utility surface-night {
+  --color-ground: var(--color-forest-950);
+  --color-raised: var(--color-forest-900);
+  --color-sunken: var(--color-forest-975);
+  --color-ink: var(--color-plaster-50);
+  --color-ink-muted: var(--color-lichen-300);
+  --color-ink-subtle: var(--color-lichen-400);
+  --color-line: var(--color-forest-800);
+  --color-line-strong: var(--color-lichen-500);
+  --color-accent: var(--color-bamboo-300);
+  --color-accent-strong: var(--color-bamboo-200);
+  --color-action: var(--color-bamboo-300);
+  --color-action-hover: var(--color-bamboo-200);
+  --color-on-action: var(--color-forest-950);
+  --color-focus: var(--color-bamboo-300);
+  --color-focus-halo: var(--color-forest-950);
+  --color-info: var(--color-dusk-200);
+  --color-info-soft: var(--color-dusk-800);
+  --color-success: var(--color-forest-200);
+  --color-success-soft: var(--color-forest-800);
+  --color-warning: var(--color-bamboo-200);
+  --color-warning-soft: var(--color-bamboo-900);
+  --color-danger: var(--color-terracotta-300);
+  --color-danger-soft: var(--color-terracotta-900);
+  --color-tile: var(--color-terracotta-500);
+  --logo-ink: var(--color-plaster-50);
+  --logo-accent: var(--color-bamboo-300);
+  --surface-glow: var(--shadow-lamp);
+  background-color: var(--color-ground);
+  color: var(--color-ink);
+  color-scheme: dark;
+  /* Light text on a dark ground reads heavier: one step lighter than on day. */
+  font-weight: 400;
+}
+
+@utility surface-day {
+  --color-ground: var(--color-plaster-50);
+  --color-raised: var(--color-plaster-0);
+  --color-sunken: var(--color-plaster-100);
+  --color-ink: var(--color-forest-950);
+  --color-ink-muted: var(--color-lichen-700);
+  --color-ink-subtle: var(--color-lichen-600);
+  --color-line: var(--color-plaster-300);
+  --color-line-strong: var(--color-plaster-500);
+  --color-accent: var(--color-forest-600);
+  --color-accent-strong: var(--color-forest-800);
+  --color-action: var(--color-forest-800);
+  --color-action-hover: var(--color-forest-700);
+  --color-on-action: var(--color-plaster-50);
+  --color-focus: var(--color-forest-800);
+  --color-focus-halo: var(--color-plaster-0);
+  --color-info: var(--color-dusk-700);
+  --color-info-soft: var(--color-dusk-100);
+  --color-success: var(--color-forest-700);
+  --color-success-soft: var(--color-forest-100);
+  --color-warning: var(--color-bamboo-800);
+  --color-warning-soft: var(--color-bamboo-100);
+  --color-danger: var(--color-terracotta-700);
+  --color-danger-soft: var(--color-terracotta-100);
+  --color-tile: var(--color-terracotta-600);
+  --logo-ink: var(--color-forest-800);
+  --logo-accent: var(--color-bamboo-700);
+  --surface-glow: var(--shadow-md);
+  background-color: var(--color-ground);
+  color: var(--color-ink);
+  color-scheme: light;
+  font-weight: 450;
+}
+
+/* ---------------------------------------------------------------------------
+ * Layout utilities used across the site.
+ * ------------------------------------------------------------------------- */
+
+/* Page-width container with the fluid gutter. */
+@utility shell {
+  width: 100%;
+  max-width: calc(var(--container-page) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+/* For running text: about 68 characters a line. */
+@utility shell-reading {
+  width: 100%;
+  max-width: calc(var(--container-reading) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+/* For photographs and the header: wider than the text column. */
+@utility shell-wide {
+  width: 100%;
+  max-width: calc(var(--container-wide) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+@utility section-y {
+  padding-block: var(--spacing-section);
+}
+
+@utility section-y-sm {
+  padding-block: var(--spacing-section-sm);
+}
+
+/* An inline text link. Navigation and buttons have their own styles. */
+@utility link {
+  color: var(--color-accent);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+  transition:
+    color var(--duration-quick) var(--ease-walk),
+    text-decoration-color var(--duration-quick) var(--ease-walk);
+
+  &:hover {
+    color: var(--color-accent-strong);
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Makes the nearest positioned ancestor (a card) one click target for this link. */
+@utility link-cover {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
+@utility duration-quick {
+  transition-duration: var(--duration-quick);
+}
+
+@utility duration-base {
+  transition-duration: var(--duration-base);
+}
+
+@utility duration-slow {
+  transition-duration: var(--duration-slow);
+}
+
+@utility duration-scene {
+  transition-duration: var(--duration-scene);
+}
+
+@utility z-raised {
+  z-index: var(--z-raised);
+}
+
+@utility z-sticky {
+  z-index: var(--z-sticky);
+}
+
+@utility z-header {
+  z-index: var(--z-header);
+}
+
+@utility z-cinema {
+  z-index: var(--z-cinema);
+}
+
+@utility z-toast {
+  z-index: var(--z-toast);
+}
+
+@utility z-skip {
+  z-index: var(--z-skip);
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion safety. When the visitor's system asks for reduced motion, or they
+ * switched "Reduce motion" on (html[data-motion='still']), every CSS transition
+ * and animation ends at once: nothing moves, nothing is left half-way.
+ * ------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+html[data-motion='still'],
+html[data-motion='still'] *,
+html[data-motion='still'] *::before,
+html[data-motion='still'] *::after,
+html[data-motion='still'] ::backdrop {
+  animation-delay: 0s !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-motion='still']::view-transition-group(*),
+html[data-motion='still']::view-transition-old(*),
+html[data-motion='still']::view-transition-new(*) {
+  animation: none !important;
+}

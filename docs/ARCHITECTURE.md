@@ -121,7 +121,7 @@ Several agents work in this folder at once.
 - No `any`, no non-null `!` on external data, no `dangerouslySetInnerHTML` (one reviewed exception:
   the JSON-LD component). Validate every external input with Zod at the boundary.
 - SQL: tagged templates only (`sql\`... ${value}\``), tables always schema-qualified (`app.units`).
-  Never build SQL from strings. Multi-statement changes run inside `sql.begin`.
+Never build SQL from strings. Multi-statement changes run inside `sql.begin`.
 - Dates of stays are calendar dates, `'YYYY-MM-DD'` strings, in the property's time zone
   (Asia/Kolkata). `check_out` is exclusive: a stay of 1 to 3 March occupies the nights of 1 and 2
   March. Never put a stay date through `new Date(string)` and local-time getters; use
@@ -146,24 +146,24 @@ default now()`, and `updated_at` maintained by a trigger where rows are edited. 
 enum types for the status columns below. Add foreign keys, `not null`, check constraints and
 indexes deliberately; the constraints listed are the minimum.
 
-| Table | Purpose and key columns |
-| ----- | ----------------------- |
-| `properties` | One row. `slug`, `name`, `timezone` ('Asia/Kolkata'), `currency` ('INR'), `check_in_time`, `check_out_time` (nullable: not yet confirmed), `min_nights` (1), `max_nights` (30), `booking_window_days` (365), `max_guests_per_enquiry` (40), `public_availability boolean default false`, `notify_email`, `contact_phone` |
-| `room_types` | Sellable type. `property_id`, `code` (unique per property), `name`, `summary`, `base_occupancy`, `max_occupancy` (both nullable until confirmed), `is_published`, `sort_order` |
-| `units` | Physical inventory. `property_id`, `room_type_id`, `code` (unique per property), `name`, `status` (`active`, `out_of_service`), `sort_order`, `notes` |
-| `guests` | `full_name`, `email`, `phone` (at least one of the two), `phone_normalised`, `email_normalised` (for de-duplication), `country`, `notes` |
-| `channels` | Where a booking comes from. `code` unique: `direct_website`, `phone`, `whatsapp`, `walk_in`, `airbnb`, `makemytrip`, `other`. `name`, `kind` (`direct`, `offline`, `ota`), `connection_status` (`not_applicable`, `not_connected`, `connected`, `error`), `is_active` |
-| `enquiries` | A request from the website. `reference` (unique, human-readable, e.g. `SH-7K3Q9D`), `property_id`, `guest_id`, `room_type_id` (nullable), `preferred_room` (text, the room-journey slug the guest came from), `check_in`, `check_out` (check `check_out > check_in`), `adults >= 1`, `children >= 0`, `units_requested` (1 to 20), `message`, `status` (`new`, `contacted`, `converted`, `declined`, `spam`, `closed`), `source_channel_id`, `consent_at not null`, `ip_hash`, `user_agent`, `handled_by`, `handled_at`, `internal_notes` |
-| `reservations` | A stay the owner has entered or accepted. `reference` (unique, e.g. `SR-4M8T2X`), `property_id`, `guest_id`, `enquiry_id` (nullable), `status` (`tentative`, `confirmed`, `checked_in`, `checked_out`, `cancelled`, `no_show`), `check_in`, `check_out`, `adults`, `children`, **`source_channel_id not null`**, **`external_reference`**, **`external_payload jsonb`** (unique on channel + external reference when present), `quoted_total_minor`, `currency`, `payment_status` (`not_requested`, `pending`, `paid`, `refunded`; a record only, nothing is collected), `notes`, `cancelled_at`, `cancellation_reason`, `created_by` |
-| `stay_allocations` | **The one source of truth for which unit is taken on which nights.** `unit_id`, `kind` (`reservation`, `block`, `external_hold`), `reservation_id` (cascade), `starts_on`, `ends_on` (exclusive; check `ends_on > starts_on`), `reason` (for blocks), `external_reference`, `is_active boolean default true`, `created_by`. Check: `reservation_id` is set exactly when `kind = 'reservation'`. **Constraint `stay_allocations_no_overlap`: `exclude using gist (unit_id with =, daterange(starts_on, ends_on, '[)') with &&) where (is_active)`** |
-| `rate_plans` | `property_id`, `room_type_id` (nullable), `name`, `basis` (`per_person_per_night`, `per_unit_per_night`), `amount_minor`, `currency`, `includes`, `conditions`, `source_note`, `is_published boolean default false`, `valid_from`, `valid_to` |
-| `channel_listings` | Phase 2 reference fields. `channel_id`, `property_id`, `room_type_id`, `unit_id` (nullable), `external_listing_id`, `external_listing_url`, `external_room_id`, `calendar_import_url`, `calendar_export_token` (unique), `mapping_status` (`unmapped`, `mapped`, `paused`), `notes`, `last_synced_at` |
-| `sync_runs` | `channel_id`, `listing_id`, `direction` (`inbound`, `outbound`), `scope` (`availability`, `reservations`, `rates`, `content`), `status` (`queued`, `running`, `succeeded`, `failed`, `skipped`), `trigger` (`manual`, `schedule`, `webhook`), `started_at`, `finished_at`, `items_seen`, `items_changed`, `error_message`, `details jsonb` |
-| `sync_events` | Per-record audit of a sync run. `sync_run_id`, `entity_type`, `entity_id`, `external_id`, `action` (`created`, `updated`, `cancelled`, `skipped`, `conflict`, `error`), `message`, `payload jsonb` |
-| `admin_users` | `email` (unique, stored lower-case), `display_name`, `password_hash`, `role` (`owner`, `manager`), `is_active`, `session_version int default 1`, `failed_login_count`, `locked_until`, `last_login_at` |
-| `rate_limit_hits` | `bucket`, `key_hash`, `window_start`, `count`; primary key on the three; used for login and enquiry throttling |
-| `audit_log` | Append-only. `id bigint identity`, `at`, `actor_admin_id`, `actor_label`, `action` (e.g. `reservation.create`), `entity_type`, `entity_id`, `summary`, `before jsonb`, `after jsonb`, `ip_hash` |
-| `notification_outbox` | `kind` (`enquiry_received_owner`, `enquiry_ack_guest`, `reservation_confirmed_guest`, `reservation_cancelled_guest`), `recipient`, `subject`, `body_text`, `related_type`, `related_id`, `status` (`pending`, `sent`, `failed`, `skipped_not_configured`), `attempts`, `last_error`, `sent_at` |
+| Table                 | Purpose and key columns                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `properties`          | One row. `slug`, `name`, `timezone` ('Asia/Kolkata'), `currency` ('INR'), `check_in_time`, `check_out_time` (nullable: not yet confirmed), `min_nights` (1), `max_nights` (30), `booking_window_days` (365), `max_guests_per_enquiry` (40), `public_availability boolean default false`, `notify_email`, `contact_phone`                                                                                                                                                                                                                                                                                                              |
+| `room_types`          | Sellable type. `property_id`, `code` (unique per property), `name`, `summary`, `base_occupancy`, `max_occupancy` (both nullable until confirmed), `is_published`, `sort_order`                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `units`               | Physical inventory. `property_id`, `room_type_id`, `code` (unique per property), `name`, `status` (`active`, `out_of_service`), `sort_order`, `notes`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `guests`              | `full_name`, `email`, `phone` (at least one of the two), `phone_normalised`, `email_normalised` (for de-duplication), `country`, `notes`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `channels`            | Where a booking comes from. `code` unique: `direct_website`, `phone`, `whatsapp`, `walk_in`, `airbnb`, `makemytrip`, `other`. `name`, `kind` (`direct`, `offline`, `ota`), `connection_status` (`not_applicable`, `not_connected`, `connected`, `error`), `is_active`                                                                                                                                                                                                                                                                                                                                                                 |
+| `enquiries`           | A request from the website. `reference` (unique, human-readable, e.g. `SH-7K3Q9D`), `property_id`, `guest_id`, `room_type_id` (nullable), `preferred_room` (text, the room-journey slug the guest came from), `check_in`, `check_out` (check `check_out > check_in`), `adults >= 1`, `children >= 0`, `units_requested` (1 to 20), `message`, `status` (`new`, `contacted`, `converted`, `declined`, `spam`, `closed`), `source_channel_id`, `consent_at not null`, `ip_hash`, `user_agent`, `handled_by`, `handled_at`, `internal_notes`                                                                                             |
+| `reservations`        | A stay the owner has entered or accepted. `reference` (unique, e.g. `SR-4M8T2X`), `property_id`, `guest_id`, `enquiry_id` (nullable), `status` (`tentative`, `confirmed`, `checked_in`, `checked_out`, `cancelled`, `no_show`), `check_in`, `check_out`, `adults`, `children`, **`source_channel_id not null`**, **`external_reference`**, **`external_payload jsonb`** (unique on channel + external reference when present), `quoted_total_minor`, `currency`, `payment_status` (`not_requested`, `pending`, `paid`, `refunded`; a record only, nothing is collected), `notes`, `cancelled_at`, `cancellation_reason`, `created_by` |
+| `stay_allocations`    | **The one source of truth for which unit is taken on which nights.** `unit_id`, `kind` (`reservation`, `block`, `external_hold`), `reservation_id` (cascade), `starts_on`, `ends_on` (exclusive; check `ends_on > starts_on`), `reason` (for blocks), `external_reference`, `is_active boolean default true`, `created_by`. Check: `reservation_id` is set exactly when `kind = 'reservation'`. **Constraint `stay_allocations_no_overlap`: `exclude using gist (unit_id with =, daterange(starts_on, ends_on, '[)') with &&) where (is_active)`**                                                                                    |
+| `rate_plans`          | `property_id`, `room_type_id` (nullable), `name`, `basis` (`per_person_per_night`, `per_unit_per_night`), `amount_minor`, `currency`, `includes`, `conditions`, `source_note`, `is_published boolean default false`, `valid_from`, `valid_to`                                                                                                                                                                                                                                                                                                                                                                                         |
+| `channel_listings`    | Phase 2 reference fields. `channel_id`, `property_id`, `room_type_id`, `unit_id` (nullable), `external_listing_id`, `external_listing_url`, `external_room_id`, `calendar_import_url`, `calendar_export_token` (unique), `mapping_status` (`unmapped`, `mapped`, `paused`), `notes`, `last_synced_at`                                                                                                                                                                                                                                                                                                                                 |
+| `sync_runs`           | `channel_id`, `listing_id`, `direction` (`inbound`, `outbound`), `scope` (`availability`, `reservations`, `rates`, `content`), `status` (`queued`, `running`, `succeeded`, `failed`, `skipped`), `trigger` (`manual`, `schedule`, `webhook`), `started_at`, `finished_at`, `items_seen`, `items_changed`, `error_message`, `details jsonb`                                                                                                                                                                                                                                                                                            |
+| `sync_events`         | Per-record audit of a sync run. `sync_run_id`, `entity_type`, `entity_id`, `external_id`, `action` (`created`, `updated`, `cancelled`, `skipped`, `conflict`, `error`), `message`, `payload jsonb`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `admin_users`         | `email` (unique, stored lower-case), `display_name`, `password_hash`, `role` (`owner`, `manager`), `is_active`, `session_version int default 1`, `failed_login_count`, `locked_until`, `last_login_at`                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `rate_limit_hits`     | `bucket`, `key_hash`, `window_start`, `count`; primary key on the three; used for login and enquiry throttling                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `audit_log`           | Append-only. `id bigint identity`, `at`, `actor_admin_id`, `actor_label`, `action` (e.g. `reservation.create`), `entity_type`, `entity_id`, `summary`, `before jsonb`, `after jsonb`, `ip_hash`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `notification_outbox` | `kind` (`enquiry_received_owner`, `enquiry_ack_guest`, `reservation_confirmed_guest`, `reservation_cancelled_guest`), `recipient`, `subject`, `body_text`, `related_type`, `related_id`, `status` (`pending`, `sent`, `failed`, `skipped_not_configured`), `attempts`, `last_error`, `sent_at`                                                                                                                                                                                                                                                                                                                                        |
 
 ### Booking rules (enforced in the database where possible, and in `src/lib/booking`)
 
@@ -177,7 +177,7 @@ indexes deliberately; the constraints listed are the minimum.
 - Back-to-back stays are allowed (one guest leaves on the day the next arrives).
 - A unit that is `out_of_service` cannot receive new allocations.
 - Status moves: `tentative → confirmed → checked_in → checked_out`; `tentative|confirmed →
-  cancelled`; `confirmed → no_show`. Nothing leaves `checked_out`, `cancelled` or `no_show`
+cancelled`; `confirmed → no_show`. Nothing leaves `checked_out`, `cancelled` or `no_show`
   except an owner "reopen" of a cancelled reservation, which must win its nights again.
 - Changing a reservation's dates or units replaces its allocations inside one transaction.
 - Every create, change, status move, block, unblock, login and failed login writes `audit_log`.
@@ -244,19 +244,19 @@ password once, or accepts `--password`).
 Public, under `src/app/(site)/` (shared header and footer in `(site)/layout.tsx`, owned by
 design-system):
 
-| Route | Owner | Content |
-| ----- | ----- | ------- |
-| `/` | cinema-pages | Cinematic scroll homepage (storyboard below) |
-| `/explore` | cinema-pages | The walk-through: move from scene to scene through real photographs |
-| `/stay` | cinema-pages | The five villas, what every room has (visible facts only), the three room journeys |
-| `/stay/[slug]` | cinema-pages | Room journey page: doorway arrival, bed as focal image, interior, bathroom, gallery, enquire. Slugs: `timber-room`, `garden-room`, `white-room` |
-| `/gallery` | content-pages | Every photograph, filterable, with a keyboard-accessible lightbox |
-| `/estate` | content-pages | Land and facilities: 4.28 acres, five villas, dining hall, lawn, pond, kitchen, on-site staff, power backup, licence |
-| `/experiences` | content-pages | Food and things to do, with status-B items worded as "ask us" |
-| `/location` | content-pages | Address, redrawn road sketch (SVG), maps link, nearby places |
-| `/contact` | content-pages | Phones, email, WhatsApp link, address, enquiry call to action |
-| `/enquire`, `/enquire/sent` | enquiry | Enquiry form and confirmation with reference |
-| `/privacy` | content-pages | What the enquiry form collects and why |
+| Route                       | Owner         | Content                                                                                                                                         |
+| --------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                         | cinema-pages  | Cinematic scroll homepage (storyboard below)                                                                                                    |
+| `/explore`                  | cinema-pages  | The walk-through: move from scene to scene through real photographs                                                                             |
+| `/stay`                     | cinema-pages  | The five villas, what every room has (visible facts only), the three room journeys                                                              |
+| `/stay/[slug]`              | cinema-pages  | Room journey page: doorway arrival, bed as focal image, interior, bathroom, gallery, enquire. Slugs: `timber-room`, `garden-room`, `white-room` |
+| `/gallery`                  | content-pages | Every photograph, filterable, with a keyboard-accessible lightbox                                                                               |
+| `/estate`                   | content-pages | Land and facilities: 4.28 acres, five villas, dining hall, lawn, pond, kitchen, on-site staff, power backup, licence                            |
+| `/experiences`              | content-pages | Food and things to do, with status-B items worded as "ask us"                                                                                   |
+| `/location`                 | content-pages | Address, redrawn road sketch (SVG), maps link, nearby places                                                                                    |
+| `/contact`                  | content-pages | Phones, email, WhatsApp link, address, enquiry call to action                                                                                   |
+| `/enquire`, `/enquire/sent` | enquiry       | Enquiry form and confirmation with reference                                                                                                    |
+| `/privacy`                  | content-pages | What the enquiry form collects and why                                                                                                          |
 
 Dashboard, under `src/app/admin/` (owner: admin): `login`, `/admin` (today: new enquiries,
 arrivals, departures, 14-day occupancy), `enquiries`, `enquiries/[id]`, `reservations`,
@@ -274,19 +274,19 @@ small spaced Manrope capitals. It is marked for the client's approval.
 
 Colour comes from the property's own materials:
 
-| Token | Hex | Taken from |
-| ----- | --- | ---------- |
-| `forest-950` | `#0d1712` | the ridge at night |
-| `forest-800` | `#1c3528` | canopy |
-| `forest-600` | `#2f5a41` | bamboo leaf, the logo green |
-| `bamboo-500` | `#c5a332` | bamboo culm, the logo gold |
-| `bamboo-300` | `#e2cb7c` | lamplight on bamboo |
-| `terracotta-600` | `#b0563a` | roof tile |
-| `laterite-700` | `#7a3f27` | red earth |
-| `plaster-50` | `#f7f3ea` | villa walls |
-| `plaster-200` | `#e6dcc8` | paving stone |
-| `dusk-900` | `#191a2c` | sky after sunset |
-| `dusk-400` | `#8d7fa6` | sky at dusk |
+| Token            | Hex       | Taken from                  |
+| ---------------- | --------- | --------------------------- |
+| `forest-950`     | `#0d1712` | the ridge at night          |
+| `forest-800`     | `#1c3528` | canopy                      |
+| `forest-600`     | `#2f5a41` | bamboo leaf, the logo green |
+| `bamboo-500`     | `#c5a332` | bamboo culm, the logo gold  |
+| `bamboo-300`     | `#e2cb7c` | lamplight on bamboo         |
+| `terracotta-600` | `#b0563a` | roof tile                   |
+| `laterite-700`   | `#7a3f27` | red earth                   |
+| `plaster-50`     | `#f7f3ea` | villa walls                 |
+| `plaster-200`    | `#e6dcc8` | paving stone                |
+| `dusk-900`       | `#191a2c` | sky after sunset            |
+| `dusk-400`       | `#8d7fa6` | sky at dusk                 |
 
 Two surfaces: **night** (forest-950 ground, plaster text) for cinematic sections and the
 dashboard chrome, **day** (plaster-50 ground, forest-950 text) for reading pages. The design-system
@@ -348,14 +348,14 @@ draw a site plan: the real layout of the property was not supplied.
 
 Environment variables are read only in `src/lib/env.ts` (see `.env.example`).
 
-| Command | What it does |
-| ------- | ------------ |
-| `npm run dev` | Local PostgreSQL, migrations, base data, dashboard login, `next dev` on 3000 |
-| `npm run build`, `npm run start:local` | Production build, then run it locally with the same database |
-| `npm run db:migrate`, `db:seed`, `db:reset` | Database maintenance |
-| `npm run admin:create` | Create or reset a dashboard user |
-| `npm run media:build` | Rebuild web images and the manifest from `assets-src` |
-| `npm run lint`, `typecheck`, `test`, `test:e2e`, `check` | Quality gates |
+| Command                                                  | What it does                                                                 |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`                                            | Local PostgreSQL, migrations, base data, dashboard login, `next dev` on 3000 |
+| `npm run build`, `npm run start:local`                   | Production build, then run it locally with the same database                 |
+| `npm run db:migrate`, `db:seed`, `db:reset`              | Database maintenance                                                         |
+| `npm run admin:create`                                   | Create or reset a dashboard user                                             |
+| `npm run media:build`                                    | Rebuild web images and the manifest from `assets-src`                        |
+| `npm run lint`, `typecheck`, `test`, `test:e2e`, `check` | Quality gates                                                                |
 
 Ports: local database 54341; database tests 54342 (override with `TEST_DB_PORT`); end-to-end
 database 54343 and app 3200. Agents get their own ports in their briefs.

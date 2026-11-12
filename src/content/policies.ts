@@ -111,7 +111,7 @@ export const privacyNotice: PrivacyNotice = {
         'With each enquiry we also keep the browser description that your browser sends.',
         'This website sets no advertising cookies and no analytics cookies. It loads no third-party scripts, fonts or embedded maps.',
         "There is one sign-in cookie. It is set only for the owner and staff when they sign in to the owner's dashboard, and guests never receive it.",
-        'If you use the Reduce motion switch, that choice is remembered in your own browser.',
+        'If you use the Reduce motion switch, a small cookie named sh_motion remembers that choice for one year. It holds only the word "reduce" and says nothing about who you are. Switching motion back on removes it.',
         'The link to a maps search opens another website, which has its own privacy terms.',
       ],
     },

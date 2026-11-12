@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "es2023"
-    ],
+    "lib": ["dom", "dom.iterable", "es2023"],
     "allowJs": false,
     "skipLibCheck": true,
     "strict": true,
@@ -27,9 +23,7 @@
       }
     ],
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"]
     }
   },
   "include": [
@@ -66,12 +60,5 @@
     ".next-admin2/types/**/*.ts",
     ".next-admin2/dev/types/**/*.ts"
   ],
-  "exclude": [
-    "node_modules",
-    ".local",
-    "playwright-report",
-    "test-results",
-    "assets-src",
-    "tools"
-  ]
+  "exclude": ["node_modules", ".local", "playwright-report", "test-results", "assets-src", "tools"]
 }

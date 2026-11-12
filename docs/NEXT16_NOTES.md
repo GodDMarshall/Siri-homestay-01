@@ -2,9 +2,8 @@
 
 Read this before writing Next.js code here. It is a digest of the documentation bundled with the installed version (`node_modules/next/dist/docs/`, 474 files), not of anyone's memory of older versions.
 
-- Doc paths below are relative to `node_modules/next/dist/docs/01-app/`. Open the cited file when the digest is not enough.
-- **[v]** = also checked against the installed 16.4.3 on 12 Nov 2026 in a throwaway app (`next dev`, `next typegen`, `tsc`, headless Chromium). No `next build` was run for these notes: anything about build output comes from the docs only.
-- Every TypeScript example was compiled and linted with this project's settings.
+- Doc paths below are relative to `node_modules/next/dist/docs/01-app/`; `{a,b}.md` means both files in that folder. Open the cited file when the digest is not enough.
+- **[v]** = also checked against the installed 16.4.3 on 12 Nov 2026 in a throwaway app (`next dev`, `next typegen`, `tsc`, headless Chromium). No `next build` was run for these notes: anything about build output comes from the docs only. Every TypeScript example was compiled and linted with this project's settings.
 
 ## 0. Five decisions that shape everything else
 
@@ -47,7 +46,7 @@ export function proxy(request: NextRequest) {
 
 ## 2. Request-time APIs and prop types
 
-Docs: `02-guides/upgrading/version-16.md` (Async Request APIs), `03-api-reference/03-file-conventions/page.md`, `layout.md`, `route.md`, `04-functions/cookies.md`, `headers.md`, `draft-mode.md`, `use-params.md`, `05-config/02-typescript.md`.
+Docs: `02-guides/upgrading/version-16.md` (Async Request APIs), `03-api-reference/03-file-conventions/{page,layout,route}.md`, `03-api-reference/04-functions/{cookies,headers,draft-mode,use-params}.md`, `03-api-reference/05-config/02-typescript.md`.
 
 Synchronous access was **removed** in 16 (15 only warned).
 
@@ -73,8 +72,6 @@ export default async function Page({ params, searchParams }: PageProps<'/stay/[s
 }
 ```
 
-Do not write `params.slug`, `searchParams.q`, `cookies().get(...)`, `headers().get(...)`. Write `(await params).slug`, `(await cookies()).get(...)`.
-
 ## 3. Rendering, caching and the CSP nonce
 
 Docs: `01-getting-started/08-caching.md` (first screen), `03-api-reference/05-config/01-next-config-js/cacheComponents.md`, `02-guides/caching-without-cache-components.md`, `02-guides/content-security-policy.md`, `02-guides/building.md`, `04-glossary.md`.
@@ -88,11 +85,10 @@ Docs: `01-getting-started/08-caching.md` (first screen), `03-api-reference/05-co
 
 **What the Content-Security-Policy guide says.**
 
-1. "You must use dynamic rendering to add nonces." A static page is built with no request, so its `<script>` tags carry no nonce. Under our policy (`'nonce-...' 'strict-dynamic'`) such a page is delivered with every script blocked: it shows, but never hydrates. The build does not fail.
+1. "You must use dynamic rendering to add nonces." A static page is built with no request, so its `<script>` tags carry no nonce. Under our policy (`'nonce-...' 'strict-dynamic'`) such a page is delivered with every script blocked: it shows, but never hydrates. The build does not fail. The price of nonces: no static optimisation, ISR or CDN caching of HTML.
 2. Next reads the nonce from the `Content-Security-Policy` **request** header the proxy forwards and applies it by itself to framework scripts, page bundles, the inline scripts and styles it generates, and `<Script nonce>`. Do not add nonces to Next's own tags. **[v]** in dev: all of Next's scripts carried the nonce and an inline script without one was blocked.
-3. With nonces there is no static optimisation, ISR or CDN caching of HTML.
-4. Read it in a Server Component with `(await headers()).get('x-nonce')`.
-5. `'unsafe-eval'` is needed in development only.
+3. Read it in a Server Component with `(await headers()).get('x-nonce')`; a client component gets it as a prop.
+4. `'unsafe-eval'` is needed in development only.
 
 **Setup for this site** (public pages fetch nothing; the proxy sets a nonce on every request):
 
@@ -122,7 +118,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
 
 ## 4. Server Actions and forms
 
-Docs: `01-getting-started/07-mutating-data.md`, `02-guides/server-actions.md`, `02-guides/forms.md`, `02-guides/data-security.md`, `03-api-reference/01-directives/use-server.md`, `02-components/form.md`, `04-functions/redirect.md`, `refresh.md`, `revalidatePath.md`, `revalidateTag.md`, `updateTag.md`, `after.md`, `05-config/01-next-config-js/serverActions.md`.
+Docs: `01-getting-started/07-mutating-data.md`, `02-guides/{server-actions,forms,data-security}.md`, `03-api-reference/01-directives/use-server.md`, `03-api-reference/02-components/form.md`, `03-api-reference/04-functions/{redirect,refresh,revalidatePath,revalidateTag,updateTag,after}.md`, `03-api-reference/05-config/01-next-config-js/serverActions.md`.
 
 ```ts
 // actions.ts
@@ -211,7 +207,7 @@ Dashboard pages are dynamic and uncached, so `refresh()` or `revalidatePath` on 
 
 ## 5. Metadata
 
-Docs: `01-getting-started/14-metadata-and-og-images.md`, `03-api-reference/04-functions/generate-metadata.md`, `generate-viewport.md`, `03-file-conventions/01-metadata/` (`app-icons.md`, `opengraph-image.md`, `sitemap.md`, `robots.md`, `manifest.md`), `02-guides/json-ld.md`.
+Docs: `01-getting-started/14-metadata-and-og-images.md`, `03-api-reference/04-functions/{generate-metadata,generate-viewport}.md`, `03-api-reference/03-file-conventions/01-metadata/{app-icons,opengraph-image,sitemap,robots,manifest}.md`, `02-guides/json-ld.md`.
 
 ```tsx
 // Root layout: defaults for every route
@@ -282,7 +278,7 @@ import './globals.css';
 
 ## 7. Images
 
-Docs: `03-api-reference/03-file-conventions/public-folder.md`, `03-api-reference/02-components/image.md`, `05-config/03-eslint.md`, `05-config/01-next-config-js/images.md`.
+Docs: `03-api-reference/03-file-conventions/public-folder.md`, `03-api-reference/02-components/image.md`, `03-api-reference/05-config/03-eslint.md`, `03-api-reference/05-config/01-next-config-js/images.md`.
 
 - Pre-built `<picture>` elements pointing at `/media/...` need **nothing** in `next.config.ts`. Every `images.*` option configures only `next/image` and its `/_next/image` optimiser.
 - Files in `public/` are served as they are, with `Cache-Control: public, max-age=0` by default. Our `headers()` rule for `/media/:path*` replaces that with the immutable policy **[v]**.
@@ -291,7 +287,7 @@ Docs: `03-api-reference/03-file-conventions/public-folder.md`, `03-api-reference
 
 ## 8. Navigation
 
-Docs: `01-getting-started/04-linking-and-navigating.md`, `02-guides/prefetching.md`, `03-api-reference/02-components/link.md`, `04-functions/use-router.md`, `use-pathname.md`, `use-search-params.md`, `use-link-status.md`, `03-file-conventions/template.md`, `instrumentation-client.md`, `02-guides/view-transitions.md`.
+Docs: `01-getting-started/04-linking-and-navigating.md`, `02-guides/prefetching.md`, `03-api-reference/02-components/link.md`, `03-api-reference/04-functions/{use-router,use-pathname,use-search-params,use-link-status}.md`, `03-api-reference/03-file-conventions/{template,instrumentation-client}.md`.
 
 - **`<Link>` props**: `href`, `replace`, `scroll`, `prefetch`, `onNavigate`, `transitionTypes`. No child `<a>`. A plain `<a href="/stay">` to an internal page fails lint (`no-html-link-for-pages`, an error) **[v]**.
 - **`prefetch`**: `'auto'`/`null` (default), `true`, `false`. **Production only.** Without Cache Components a static route is prefetched whole, but a **dynamic route is not prefetched at all unless it has `loading.tsx`**, and then only down to that boundary. All our pages are dynamic, so default links prefetch nothing. `prefetch={true}` (or `router.prefetch(href)`) fetches the full page and keeps it for 5 minutes.
@@ -348,7 +344,7 @@ export function RouteReady({ onPainted }: { onPainted: () => void }) {
 
 ## 9. Errors and states
 
-Docs: `01-getting-started/10-error-handling.md`, `03-api-reference/03-file-conventions/error.md`, `not-found.md`, `loading.md`, `forbidden.md`, `04-functions/not-found.md`, `unauthorized.md`, `catchError.md`, `unstable_rethrow.md`, `05-config/01-next-config-js/authInterrupts.md`.
+Docs: `01-getting-started/10-error-handling.md`, `03-api-reference/03-file-conventions/{error,not-found,loading,forbidden}.md`, `03-api-reference/04-functions/{not-found,unauthorized,catchError,unstable_rethrow}.md`, `03-api-reference/05-config/01-next-config-js/authInterrupts.md`.
 
 ```tsx
 'use client';
@@ -377,7 +373,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
 
 ## 10. Route Handlers
 
-Docs: `01-getting-started/15-route-handlers.md`, `03-api-reference/03-file-conventions/route.md`, `04-functions/next-request.md`.
+Docs: `01-getting-started/15-route-handlers.md`, `03-api-reference/03-file-conventions/route.md`, `03-api-reference/04-functions/next-request.md`.
 
 ```ts
 // src/app/api/health/route.ts
@@ -393,14 +389,13 @@ export async function GET(request: NextRequest) {
 ```
 
 - `GET` handlers are **not cached** by default (changed in 15). Opt in with `export const dynamic = 'force-static'`. Other methods are never cached.
-- Second argument: `context: RouteContext<'/api/items/[id]'>`; `context.params` is a Promise.
-- Read the request with `request.nextUrl`, `await request.json()`, `await request.formData()`, `request.headers`, or `await cookies()`/`await headers()`. `NextRequest` has no `ip` or `geo` (removed in 15): read `x-forwarded-for`.
+- Second argument: `context: RouteContext<'/api/items/[id]'>`; `context.params` is a Promise. Read the request with `request.nextUrl`, `await request.json()`, `await request.formData()`, `request.headers`, or `await cookies()`/`await headers()`. `NextRequest` has no `ip` or `geo` (removed in 15): read `x-forwarded-for`.
 - A `route.ts` cannot share a segment with a `page.tsx`. Missing methods answer 405; `OPTIONS` is generated.
 - No origin check here (that is a Server Action feature): never mutate in `GET`, and check `Origin` yourself in a `POST` handler. `redirect()`, `notFound()`, `revalidatePath()` and `after()` work; `refresh()` and `updateTag()` do not.
 
 ## 11. Route segment config
 
-Docs: `03-api-reference/03-file-conventions/02-route-segment-config/` (index and one file per option), `02-guides/caching-without-cache-components.md`.
+Docs: `03-api-reference/03-file-conventions/02-route-segment-config/*.md` (index and one file per option), `02-guides/caching-without-cache-components.md`.
 
 | Export                                                                   | In this project (Cache Components off)                            | With Cache Components |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------- | --------------------- |
@@ -418,17 +413,16 @@ For us: public pages need no segment config (the root layout makes them dynamic)
 
 ## 12. Tooling
 
-Docs: `02-guides/upgrading/version-16.md`, `03-api-reference/06-cli/next.md`, `05-config/03-eslint.md`, `05-config/02-typescript.md`, `05-config/01-next-config-js/` (`turbopack.md`, `distDir.md`, `allowedDevOrigins.md`, `agentRules.md`), `02-guides/environment-variables.md`, `02-guides/building.md`, `02-guides/instrumentation.md`.
+Docs: `02-guides/upgrading/version-16.md`, `03-api-reference/06-cli/next.md`, `03-api-reference/05-config/{02-typescript,03-eslint}.md`, `03-api-reference/05-config/01-next-config-js/{turbopack,distDir,allowedDevOrigins,agentRules}.md`, `02-guides/{environment-variables,building,instrumentation}.md`.
 
 - **Lint**: `next lint` is gone, `next build` no longer lints, and the `eslint` key in next.config was removed. Run the ESLint CLI with a flat config that spreads `eslint-config-next/core-web-vitals` and `eslint-config-next/typescript` (ours does). Supported: ESLint 9 and 10.
-- **Types**: `next typegen` writes route types to `<distDir>/types` without building (`next dev` writes `<distDir>/dev/types`) and rewrites `next-env.d.ts` (git-ignored, never edit; it points at the dist folder of whoever ran last). With `NEXT_DIST_DIR=.next-x` the types land in `.next-x/types`, which must be listed in `tsconfig.json` `include`. `next build` type-checks unless `typescript.ignoreBuildErrors` is set.
+- **Types**: `next typegen` writes route types to `<distDir>/types` without building (`next dev` writes `<distDir>/dev/types`) and rewrites `next-env.d.ts` (git-ignored, never edit; it points at the dist folder of whoever ran last). With `NEXT_DIST_DIR=.next-x` the types land in `.next-x/types`, which must be listed in `tsconfig.json` `include`. The error `Type '"/x"' does not satisfy the constraint 'AppRoutes'` means the generated types are stale: run `next typegen` again **[v]**. `next build` type-checks unless `typescript.ignoreBuildErrors` is set.
 - **Turbopack** is the default bundler for `next dev` and `next build`. Its options live in the top-level `turbopack` key (not `experimental.turbo`). A custom `webpack()` config makes `next build` fail unless `--webpack` is passed. `turbopack.root` must be an absolute path.
 - **Output**: `next dev` writes to `<distDir>/dev`, `next build` to `<distDir>`; a lock file stops two instances sharing a folder. The build table no longer prints sizes or "First Load JS"; symbols are `○` static, `●` SSG, `ƒ` dynamic.
 - **Dev origin** **[v]**: the dev server blocks its own dev resources for hosts other than `localhost`. Opened at `http://127.0.0.1:PORT`, the HMR socket is refused and the page **never hydrates**. Use `http://localhost:PORT` in browsers and Playwright, or list the host in `allowedDevOrigins` (`'127.0.0.*'` worked). A phone on the LAN needs the PC's address there.
-- `next dev` creates and maintains an `AGENTS.md` in the project folder when it detects a coding agent **[v]**: commit it, or set `agentRules: false`.
 - **Environment variables**: lookup order is `process.env`, `.env.$(NODE_ENV).local`, `.env.local` (skipped when `NODE_ENV=test`), `.env.$(NODE_ENV)`, `.env`. Files live in the project root, not `src/`. `NEXT_PUBLIC_*` is **inlined at build time** into client _and_ server code (only literal `process.env.NEXT_PUBLIC_X` references; `process.env[name]` is not inlined): `NEXT_PUBLIC_SITE_URL` must be right when `npm run build` runs; do not count on changing it afterwards. Other variables are read at request time on dynamic routes. `serverRuntimeConfig`/`publicRuntimeConfig` were removed.
 - **Instrumentation**: `src/instrumentation.ts` exports `register()` (runs once per server start; import side-effect modules inside it) and optionally `onRequestError(error, request, context)`. `src/instrumentation-client.ts` runs before hydration and may export `onRouterTransitionStart(url, type)`.
-- **next.config.ts**: `process.argv.includes('dev')` is false while the dev server loads it (use `NODE_ENV` or the `phase` argument). `next.config.cts` is not supported. Changing the file restarts `next dev`.
+- **next.config.ts**: `process.argv.includes('dev')` is false while the dev server loads it (use `NODE_ENV` or the `phase` argument). `next.config.cts` is not supported. Changing the file restarts `next dev`. `next dev` also creates and maintains an `AGENTS.md` in the project folder when it detects a coding agent **[v]**: commit it, or set `agentRules: false`.
 - Requirements: Node 20.9+, TypeScript 5.1+; browsers Chrome/Edge/Firefox 111+, Safari 16.4+. Not installed, do not enable: `reactCompiler: true` (needs `babel-plugin-react-compiler`), `@next/playwright`, `@next/third-parties`.
 
 ## 13. Authentication structure for the dashboard
@@ -442,24 +436,38 @@ The guide's four layers, and where they live here:
 - **DTOs.** Return only the fields the UI needs; never pass whole rows to client components. Action return values are serialised to the browser too.
 - **Proxy.** Optional and **optimistic only**: read the cookie, no database; "should not be your only line of defense". Here: the cookie-presence redirect in `src/proxy.ts`.
 
+```ts
+// The shape of the Data Access Layer entry point (helper names are illustrative)
+import 'server-only';
+import { cache } from 'react';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { findActiveAdmin, verifySessionToken } from './session';
+
+export const requireAdmin = cache(async () => {
+  const token = (await cookies()).get('sh_session')?.value;
+  const claims = token ? await verifySessionToken(token) : null;
+  const admin = claims ? await findActiveAdmin(claims.adminId, claims.sessionVersion) : null;
+  if (!admin) redirect('/admin/login'); // throws: callers never see null
+  return admin;
+});
+```
+
 Where the guide puts the checks:
 
 - **Every page** (or the data function it calls) under `/admin`, **every Server Action**, **every Route Handler**. A page-level check does not cover the actions defined in or used by that page.
 - **Not only the layout.** Layouts do not re-render on navigation, and a layout does not decide whether its children render: nested segments still run and appear in the RSC payload. A layout may call `requireAdmin()` for its own chrome; pages still call it themselves. Do not `return null` from a layout as a guard.
-- React `cache()` de-duplicates within one render pass only. In Server Actions and Route Handlers it does nothing: every call runs.
-- `requireAdmin()` redirects by throwing: never wrap it in `try/catch`.
+- React `cache()` de-duplicates within one render pass only; in Server Actions and Route Handlers it does nothing and every call runs. `requireAdmin()` redirects by throwing: never wrap it in `try/catch`.
 - Sign-out is a Server Action behind a `<form>` (POST), not a link. Mutations never happen during render or in `GET`.
 - The proxy sends `?next=` to the login page. The login action must accept it only if it starts with `/admin` and not with `//`; `router.push` and `redirect` follow whatever they are given.
 - Client components cannot import the auth module (`server-only`). Pass the few fields they need as props.
 
 ## 14. Testing
 
-Docs: `02-guides/testing/index.md`, `vitest.md`, `playwright.md`, `03-api-reference/03-file-conventions/proxy.md` (unit testing).
+Docs: `02-guides/testing/{index,vitest,playwright}.md`, `03-api-reference/03-file-conventions/proxy.md` (unit testing).
 
 - **Vitest guide**: `@vitejs/plugin-react`, `jsdom`, Testing Library and `vite-tsconfig-paths`; it covers **synchronous** Server Components and Client Components. "Vitest currently does not support `async` Server Components": test those end to end. Anything that calls `headers()`, `cookies()` or `redirect()` throws outside a request: unit-test the logic underneath (`src/lib`), not the page shell. The guide's config uses `environment: 'jsdom'`; our `unit` project runs in `node`, so a component test needs `// @vitest-environment jsdom` at the top of its file.
-- **Playwright guide**: "We recommend running your tests against your production code" (`npm run build`, then start, or `webServer`). For this project that is a requirement, because these exist only in a production build: static versus dynamic rendering (section 3), the CSP without `'unsafe-eval'`, link prefetching, final CSS order, and CSS with JavaScript disabled.
-- Add one production check per public page: the page hydrates and `securitypolicyviolation` fires zero times.
-- Against `next dev` use `http://localhost:PORT`, never `127.0.0.1` (section 12).
+- **Playwright guide**: "We recommend running your tests against your production code" (`npm run build`, then start, or `webServer`). For this project that is a requirement, because these exist only in a production build: static versus dynamic rendering (section 3), the CSP without `'unsafe-eval'`, link prefetching, final CSS order, and CSS with JavaScript disabled. Add one production check per public page: it hydrates and `securitypolicyviolation` fires zero times. Against `next dev` use `http://localhost:PORT`, never `127.0.0.1` (section 12).
 - Proxy and config can be unit-tested without a server: `unstable_doesMiddlewareMatch({ config, nextConfig, url, headers })` and `unstable_getResponseFromNextConfig({ url, nextConfig })` from `next/experimental/testing/server` (both ran against our real files **[v]**).
 - Forms: test once with `javaScriptEnabled: false`; the form must still submit, show errors and redirect (section 4). The docs' `instant()` helper and the Activity notes for hidden pages apply to Cache Components only.
 
@@ -480,9 +488,6 @@ Docs: `02-guides/testing/index.md`, `vitest.md`, `playwright.md`, `03-api-refere
 | "`<Link>` prefetches every page"                                                             | Dynamic pages are not prefetched unless `prefetch={true}` or a `loading.tsx` exists; never in dev |
 | `router.events`, `import { useRouter } from 'next/router'`                                   | `next/navigation` hooks; an effect on `usePathname()`                                             |
 | `next lint`, `eslint: {}` in next.config                                                     | `eslint .`                                                                                        |
-| `experimental.turbo`, `next dev --turbo`                                                     | Top-level `turbopack`; Turbopack is already the default                                           |
-| `experimental.serverComponentsExternalPackages`                                              | `serverExternalPackages`                                                                          |
-| `serverActions: { allowedOrigins }` at the top level                                         | `experimental: { serverActions: { ... } }`                                                        |
 | `metadata.themeColor`, `metadata.viewport`                                                   | `export const viewport: Viewport`                                                                 |
 | "`GET` route handlers are cached"                                                            | They are dynamic unless `dynamic = 'force-static'`                                                |
 | `forbidden()`, `unauthorized()`                                                              | `notFound()`, `redirect()` (the flag `experimental.authInterrupts` is off)                        |
@@ -500,6 +505,5 @@ Changes to request from the orchestrator (nobody else edits these files):
 2. **`next.config.ts`: add `X-Robots-Tag: noindex, nofollow` for `/admin/:path*`**. Today only the proxy sets it, and the proxy is skipped for prefetch requests.
 3. **`next.config.ts`: add `allowedDevOrigins`** for the hosts used to open `next dev` other than `localhost` (at least `127.0.0.1`; the LAN address for phone testing). Hostnames only, no scheme or port.
 4. `src/proxy.ts`, optional: redirect to the login page only for `GET`/`HEAD`. A Server Action POST without the cookie now gets a 307 that replays the POST against `/admin/login`; letting it through ends in the action's own `requireAdmin()`.
-5. `src/proxy.ts`, optional: add `opengraph-image|twitter-image` to the matcher's exclusions if those become generated routes.
-6. `next.config.ts`, optional: `agentRules: false` if the generated `AGENTS.md` is unwanted; `htmlLimitedBots: /.*/` if metadata must always be in `<head>`.
-7. Deployment note: `NEXT_PUBLIC_SITE_URL` is frozen into the build (sitemap, robots, canonical links, emails that use `siteUrl()`). Set it before `npm run build`.
+5. Optional: add `opengraph-image|twitter-image` to the proxy matcher's exclusions if those become generated routes; in `next.config.ts`, `agentRules: false` if the generated `AGENTS.md` is unwanted and `htmlLimitedBots: /.*/` if metadata must always be in `<head>`.
+6. Deployment note: `NEXT_PUBLIC_SITE_URL` is frozen into the build (sitemap, robots, canonical links, emails that use `siteUrl()`). Set it before `npm run build`.
