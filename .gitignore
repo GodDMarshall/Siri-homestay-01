@@ -1,0 +1,32 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+.next-*/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# local database, secrets written for local use, test output
+.local/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# depth-estimation model (99 MB, see tools/depth/generate_depth.py)
+tools/models/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/

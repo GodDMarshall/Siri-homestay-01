@@ -1,0 +1,12 @@
+.next
+.next-*
+node_modules
+.local
+public/media
+assets-src
+tools/models
+playwright-report
+test-results
+package-lock.json
+src/content/media.generated.ts
+docs/source/existing-site
